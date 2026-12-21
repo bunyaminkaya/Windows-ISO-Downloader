@@ -3,7 +3,7 @@ $scriptPath = Join-Path $PSScriptRoot '../WindowsISODownloader/Fido.ps1'
 $tokens=$null; $parseErrors=$null
 $ast=[System.Management.Automation.Language.Parser]::ParseFile($scriptPath,[ref]$tokens,[ref]$parseErrors)
 if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
-foreach ($name in @('Select-Language','Assert-Download-Url','Process-Download-Link','Get-Windows-Languages','Get-Arch')) {
+foreach ($name in @('Select-Language','Assert-Download-Url','Process-Download-Link','Get-Windows-Languages','Get-Arch','Get-Arch-From-Type')) {
  $node=$ast.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name},$true)
  Invoke-Expression $node.Extent.Text
 }
@@ -43,4 +43,12 @@ Check (!$text.Contains('# SIG # Begin signature block')) 'Stale signature must n
 Check (!$text.Contains('$languages.Length')) 'Language dictionary must use Count'
 Check (!$text.Contains('$link.Arch -match')) 'Architecture must use exact match'
 Check (!$text.Contains('MainWindowHandle, 0')) 'Console must not be hidden'
+# Read the real embedded catalog (AST assignment only; no network).
+$node=$ast.Find({param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$WindowsVersions'},$true)
+Invoke-Expression $node.Extent.Text
+Check ($WindowsVersions[0][1][0] -eq '26H2 (Build 26300.9457 - 2026.09)') 'Windows 11 26H2 must be first'
+Check ($WindowsVersions[0][1][1][1][0] -eq 3813 -and $WindowsVersions[0][1][1][1][1] -eq 3816) '26H2 edition IDs must match Microsoft x64 and ARM64'
+Check ($WindowsVersions[0][2][0] -like '25H2*') '25H2 historical catalog must remain'
+Check ($WindowsVersions[1][1][0] -like '22H2*' -and $WindowsVersions[1][1][1][1] -eq 2618) 'Windows 10 final release and product ID'
+Check ((Get-Arch-From-Type 0) -eq 'x86') 'Windows x86 architecture code'
 "PASS: $checks regression checks; no Microsoft network request or actual ISO download."
