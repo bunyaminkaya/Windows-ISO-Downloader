@@ -1,0 +1,9 @@
+Windows ISO Downloader 3.6.4
+ZIP’in tamamını yeni klasöre çıkarın. EXE, Fido.ps1 ve FIDO-LICENSE.txt birlikte kalsın.
+Windows 11: 26H2 (x64 / ARM64), 25H2 (x64 / ARM64).
+Windows 10: 22H2 (x64 / x86). x86, indirilen ISO mimarisidir; uygulamanın ayrı x86 EXE'si yoktur.
+Office seçenekleri düğmesi kanal, çoklu dil, hariç uygulamalar, Visio ve Project seçimlerini açar. Office indirmesi tamamlandıktan sonra Office kur düğmesi isteğe bağlıdır ve yönetici onayı ister.
+CLI için wid.cmd --help yazın. CLI-KILAVUZ.md örnekleri içerir.
+Güncelleme bilgisi yalnızca bildirilir; otomatik kurulum yoktur. EXE burada Authenticode ile imzalanmadı.
+Ana pencere içeriği en ve boy değiştikçe orantılı olarak sığar; ana kaydırma çubuğu kaldırılmıştır. Native Windows pencere çizimi bu ortamda test edilmedi. Her iki EXE derlemesi ve otomatik kontroller geçti. Ayrıntılar DOGRULAMA-RAPORU.md dosyasındadır.
+Hakkında bölümündeki Diğer programlarımız bağlantıları varsayılan tarayıcıda ilgili program sayfalarını açar.

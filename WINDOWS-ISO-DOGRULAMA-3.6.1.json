@@ -1,0 +1,80 @@
+[
+  {
+    "selection": "live-10-x64",
+    "hostname": "software.download.prss.microsoft.com",
+    "filename": "Win10_22H2_Turkish_x64v1.iso",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "HTTP/2 200 ",
+      "content-length: 5765529600",
+      "content-type: application/octet-stream",
+      "content-disposition: attachment; filename=Win10_22H2_Turkish_x64v1.iso; filename*=UTF-8''Win10_22H2_Turkish_x64v1.iso"
+    ],
+    "curl_exit": 0
+  },
+  {
+    "selection": "live-10-x86",
+    "hostname": "software.download.prss.microsoft.com",
+    "filename": "Win10_22H2_Turkish_x32v1.iso",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "HTTP/2 200 ",
+      "content-length: 4051671040",
+      "content-type: application/octet-stream",
+      "content-disposition: attachment; filename=Win10_22H2_Turkish_x32v1.iso; filename*=UTF-8''Win10_22H2_Turkish_x32v1.iso"
+    ],
+    "curl_exit": 0
+  },
+  {
+    "selection": "live-11-ARM64",
+    "hostname": "software.download.prss.microsoft.com",
+    "filename": "Windows11_Client_arm64_tr-tr_26300_9457.iso",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "HTTP/2 200 ",
+      "content-length: 8422064128",
+      "content-type: application/octet-stream",
+      "content-disposition: attachment; filename=Windows11_Client_arm64_tr-tr_26300_9457.iso; filename*=UTF-8''Windows11_Client_arm64_tr-tr_26300_9457.iso"
+    ],
+    "curl_exit": 0
+  },
+  {
+    "selection": "live-11-x64",
+    "hostname": "software.download.prss.microsoft.com",
+    "filename": "Windows11_Client_x64_tr-tr_26300_9457.iso",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "HTTP/2 200 ",
+      "content-length: 8691404800",
+      "content-type: application/octet-stream",
+      "content-disposition: attachment; filename=Windows11_Client_x64_tr-tr_26300_9457.iso; filename*=UTF-8''Windows11_Client_x64_tr-tr_26300_9457.iso"
+    ],
+    "curl_exit": 0
+  },
+  {
+    "selection": "legacy-ARM64",
+    "hostname": "software.download.prss.microsoft.com",
+    "filename": "Win11_25H2_Turkish_Arm64_v2.iso",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "HTTP/2 200 ",
+      "content-length: 7888867328",
+      "content-type: application/octet-stream",
+      "content-disposition: attachment; filename=Win11_25H2_Turkish_Arm64_v2.iso; filename*=UTF-8''Win11_25H2_Turkish_Arm64_v2.iso"
+    ],
+    "curl_exit": 0
+  },
+  {
+    "selection": "legacy-x64",
+    "hostname": "software.download.prss.microsoft.com",
+    "filename": "Win11_25H2_Turkish_x64_v2.iso",
+    "headers": [
+      "HTTP/1.1 200 OK",
+      "HTTP/2 200 ",
+      "content-length: 8115634176",
+      "content-type: application/octet-stream",
+      "content-disposition: attachment; filename=Win11_25H2_Turkish_x64_v2.iso; filename*=UTF-8''Win11_25H2_Turkish_x64_v2.iso"
+    ],
+    "curl_exit": 0
+  }
+]
