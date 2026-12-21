@@ -9,7 +9,8 @@ internal static class AdaptiveWindow
     [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public NativeRect Monitor, Work; public uint Flags; }
     [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Auto)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
-    public static void Attach(Window window)
+    public static void Attach(Window window, double initialWidth = 1300, double initialHeight = 850,
+        double minimumWidth = 720, double minimumHeight = 450, bool centerOwner = false)
     {
         HwndSource? source = null;
         Rect? lastArea = null;
@@ -28,23 +29,41 @@ internal static class AdaptiveWindow
                 var bottomRight = transform.Transform(new Point(info.Work.Right, info.Work.Bottom));
                 area = new Rect(topLeft, bottomRight);
             }
-            // Work area excludes taskbars. All values below are WPF device-independent units.
+            // Work area excludes taskbars; WPF coordinates are DIPs.
             var availableWidth = Math.Max(1, area.Width - 24);
             var availableHeight = Math.Max(1, area.Height - 24);
             var dpiScale = source?.CompositionTarget?.TransformToDevice.M11 ?? 1;
             var displayChanged = lastArea != area || Math.Abs(lastDpiScale - dpiScale) > 0.001;
-            var automatic = initial || displayChanged;
-            var scale = Math.Min(1, Math.Min(availableWidth / 1300, availableHeight / 850));
-            var targetWidth = automatic ? 1300 * scale : Math.Min(window.ActualWidth, availableWidth);
-            var targetHeight = automatic ? 850 * scale : Math.Min(window.ActualHeight, availableHeight);
-            window.MinWidth = Math.Min(320, targetWidth);
-            window.MinHeight = Math.Min(220, targetHeight);
-            window.Width = targetWidth;
-            window.Height = targetHeight;
+            // Do not reapply Width/Height/Left/Top after ordinary drag or resize.
+            // Only initial positioning and a real monitor/DPI/work-area change may fit.
+            if (!initial && !displayChanged) return;
+            var minWidth = Math.Min(minimumWidth, availableWidth);
+            var minHeight = Math.Min(minimumHeight, availableHeight);
+            window.MinWidth = minWidth;
+            window.MinHeight = minHeight;
+            var desiredWidth = initial ? Math.Min(initialWidth, availableWidth) : Math.Clamp(window.ActualWidth, minWidth, availableWidth);
+            var desiredHeight = initial ? Math.Min(initialHeight, availableHeight) : Math.Clamp(window.ActualHeight, minHeight, availableHeight);
+            if (Math.Abs(window.ActualWidth - desiredWidth) > 0.5 || initial) window.Width = desiredWidth;
+            if (Math.Abs(window.ActualHeight - desiredHeight) > 0.5 || initial) window.Height = desiredHeight;
+            if (initial)
+            {
+                var center = centerOwner && window.Owner is { IsLoaded: true } owner
+                    ? new Point(owner.Left + owner.ActualWidth / 2, owner.Top + owner.ActualHeight / 2)
+                    : new Point(area.Left + area.Width / 2, area.Top + area.Height / 2);
+                window.Left = Math.Clamp(center.X - desiredWidth / 2, area.Left, Math.Max(area.Left, area.Right - desiredWidth));
+                window.Top = Math.Clamp(center.Y - desiredHeight / 2, area.Top, Math.Max(area.Top, area.Bottom - desiredHeight));
+            }
+            else
+            {
+                // Preserve the user's placement unless a monitor transition leaves
+                // the window outside the new monitor's work area.
+                double newLeft = Math.Clamp(window.Left, area.Left, Math.Max(area.Left, area.Right - desiredWidth));
+                double newTop = Math.Clamp(window.Top, area.Top, Math.Max(area.Top, area.Bottom - desiredHeight));
+                if (Math.Abs(window.Left - newLeft) > 0.5) window.Left = newLeft;
+                if (Math.Abs(window.Top - newTop) > 0.5) window.Top = newTop;
+            }
             lastArea = area;
             lastDpiScale = dpiScale;
-            window.Left = automatic ? area.Left + (area.Width - window.Width) / 2 : Math.Clamp(window.Left, area.Left, area.Right - window.Width);
-            window.Top = automatic ? area.Top + (area.Height - window.Height) / 2 : Math.Clamp(window.Top, area.Top, area.Bottom - window.Height);
         }
         IntPtr Hook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
         {

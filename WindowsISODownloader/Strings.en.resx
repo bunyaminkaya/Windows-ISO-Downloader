@@ -97,7 +97,7 @@
     <value>Select the product, version, architecture and language to download.</value>
   </data>
   <data name="Text_2f46ad6dde36" xml:space="preserve">
-    <value>Microsoft did not return a verifiable file name for the selected historical version; no different version was downloaded.</value>
+    <value>Microsoft did not return a verifiable ISO file name matching the selected version and architecture; no different ISO was downloaded.</value>
   </data>
   <data name="Text_2fc122b8eb2d" xml:space="preserve">
     <value>The VS Code user installer is downloaded from its official update service.</value>
@@ -190,7 +190,7 @@
     <value>System</value>
   </data>
   <data name="Text_689dcb008144" xml:space="preserve">
-    <value>The current Windows 11 multi-edition ISO published by Microsoft is downloaded.</value>
+    <value>Current Microsoft Windows 11 ISO (x64 / ARM64). 26H2 is the general release; 26H1 is specific to certain new devices.</value>
   </data>
   <data name="Text_68b37f824c80" xml:space="preserve">
     <value>Publisher signature could not be verified. The current and new EXE must have valid signatures from the same publisher.</value>
@@ -205,7 +205,7 @@
     <value>Open folder</value>
   </data>
   <data name="Text_6be464afdc14" xml:space="preserve">
-    <value>The Windows 10 22H2 multi-edition ISO is downloaded from Microsoft.</value>
+    <value>Windows 10 version 22H2 (x64 / x86) is the final general release. Standard support ended; ESU updates are separate.</value>
   </data>
   <data name="Text_6d2cd6bbfe69" xml:space="preserve">
     <value>Could not mount ISO</value>
@@ -453,7 +453,7 @@
     <value>Version</value>
   </data>
   <data name="Text_dec1fe42ed26" xml:space="preserve">
-    <value> (Fido catalog)</value>
+    <value> (Fido; availability depends on Microsoft)</value>
   </data>
   <data name="Text_dfa893bf446c" xml:space="preserve">
     <value>Stable (latest)</value>
@@ -676,5 +676,20 @@
   </data>
   <data name="ServerVirtualError" xml:space="preserve">
     <value>Unsupported virtual disk release or language.</value>
+  </data>
+  <data name="AboutOtherPrograms" xml:space="preserve">
+    <value>Our other programs</value>
+  </data>
+  <data name="AboutDriverBackup" xml:space="preserve">
+    <value>Windows Driver Backup Software</value>
+  </data>
+  <data name="AboutDnsHub" xml:space="preserve">
+    <value>DNS Hub: Test and Change DNS on Windows</value>
+  </data>
+  <data name="AboutUupStudio" xml:space="preserve">
+    <value>UUP Studio: Create Windows ISO Images More Easily</value>
+  </data>
+  <data name="AboutTunvek" xml:space="preserve">
+    <value>Tunvek Free VPN: A Practical Way to Access Blocked Websites</value>
   </data>
 </root>

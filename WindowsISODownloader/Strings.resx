@@ -97,7 +97,7 @@
     <value>Ürün, sürüm, mimari ve dili seçerek indirin.</value>
   </data>
   <data name="Text_2f46ad6dde36" xml:space="preserve">
-    <value>Microsoft seçilen eski sürümü doğrulanabilir dosya adıyla sunmadı; farklı sürüm indirilmedi.</value>
+    <value>Microsoft seçilen sürüm ve mimariye uygun doğrulanabilir ISO dosya adı sunmadı; farklı ISO indirilmedi.</value>
   </data>
   <data name="Text_2fc122b8eb2d" xml:space="preserve">
     <value>Visual Studio Code kullanıcı kurulum dosyası resmî güncelleme sunucusundan indirilir.</value>
@@ -190,7 +190,7 @@
     <value>Sistem</value>
   </data>
   <data name="Text_689dcb008144" xml:space="preserve">
-    <value>Microsoft tarafından yayımlanan güncel Windows 11 çoklu sürüm ISO dosyası indirilir.</value>
+    <value>Microsoft’un güncel Windows 11 ISO’su (x64 / ARM64). 26H2 genel sürümdür; 26H1 belirli yeni cihazlara özeldir.</value>
   </data>
   <data name="Text_68b37f824c80" xml:space="preserve">
     <value>Yayıncı imzası doğrulanamadı. Mevcut ve yeni EXE geçerli, aynı yayıncıya ait imza taşımalıdır.</value>
@@ -205,7 +205,7 @@
     <value>Klasörü aç</value>
   </data>
   <data name="Text_6be464afdc14" xml:space="preserve">
-    <value>Windows 10 22H2 çoklu sürüm ISO dosyası Microsoft sunucusundan indirilir.</value>
+    <value>Windows 10 sürüm 22H2 (x64 / x86), son genel sürümdür. Standart destek sona erdi; ESU ayrı güncellemeler sağlar.</value>
   </data>
   <data name="Text_6d2cd6bbfe69" xml:space="preserve">
     <value>ISO bağlanamadı</value>
@@ -453,7 +453,7 @@
     <value>Sürüm</value>
   </data>
   <data name="Text_dec1fe42ed26" xml:space="preserve">
-    <value> (Fido kataloğu)</value>
+    <value> (Fido; erişim Microsoft’a bağlı)</value>
   </data>
   <data name="Text_dfa893bf446c" xml:space="preserve">
     <value>Stable (güncel)</value>
@@ -676,5 +676,20 @@
   </data>
   <data name="ServerVirtualError" xml:space="preserve">
     <value>Sanal disk sürümü veya dili desteklenmiyor.</value>
+  </data>
+  <data name="AboutOtherPrograms" xml:space="preserve">
+    <value>Diğer programlarımız</value>
+  </data>
+  <data name="AboutDriverBackup" xml:space="preserve">
+    <value>Windows Sürücü Yedekleme Programı</value>
+  </data>
+  <data name="AboutDnsHub" xml:space="preserve">
+    <value>DNS Hub Programı: Windows’ta DNS Testi ve Değiştirme</value>
+  </data>
+  <data name="AboutUupStudio" xml:space="preserve">
+    <value>UUP Studio ile Windows ISO Hazırlamak Artık Çok Daha Kolay!</value>
+  </data>
+  <data name="AboutTunvek" xml:space="preserve">
+    <value>Tunvek Ücretsiz VPN: Engellenen Sitelere Erişmenin Pratik Yolu</value>
   </data>
 </root>
