@@ -1,6 +1,6 @@
 ﻿#
-# Fido v1.70-WID.2 - ISO Downloader, for Microsoft Windows and UEFI Shell
-# Modified for Windows ISO Downloader 3.4.6 on 2026-10-13. This local fork is unsigned.
+# Fido v1.72-WID.3 - ISO Downloader, for Microsoft Windows and UEFI Shell
+# Modified for Windows ISO Downloader 3.6.1 on 2026-12-21. This local fork is unsigned.
 # Original copyright and GPL terms below remain in force.
 # Copyright © 2019-2026 Pete Batard <pete@akeo.ie>
 # Command line support: Copyright © 2021 flx5
@@ -143,6 +143,12 @@ if (!$Cmd) {
 $WindowsVersions = @(
 	@(
 		@("Windows 11", "windows11"),
+		@(
+			"26H2 (Build 26300.9457 - 2026.09)",
+			@("Windows 11 Home/Pro/Edu", @(3813, 3816)),
+			@("Windows 11 Home China ", @(3814, 3817)),
+			@("Windows 11 Pro China ", @(3815, 3818))
+		),
 		@(
 			"25H2 v2 (Build 26200.8037 - 2026.03)",
 			# Thanks to Microsoft's hare-brained decision not to treat ARM64 as a CPU arch,
@@ -606,6 +612,12 @@ function Get-Windows-Languages([int]$SelectedVersion, [object]$SelectedEdition)
         }
         $SelectedEdition = @($ProductEditionId | Select-Object -Unique)
     }
+    # For Windows 11 the catalog lists x64 and ARM64 edition IDs in that order.
+    # Only query the requested architecture when it is explicitly selected.
+    elseif ($WindowsVersions[$SelectedVersion][0][0] -eq "Windows 11" -and @($SelectedEdition).Count -eq 2) {
+        if ($Arch -eq "x64") { $SelectedEdition = @($SelectedEdition[0]) }
+        elseif ($Arch -eq "ARM64") { $SelectedEdition = @($SelectedEdition[1]) }
+    }
 	$langs = @()
 	if ($WindowsVersions[$SelectedVersion][0][1].StartsWith("UEFI_SHELL")) {
 		$langs += @(New-Object PsObject -Property @{ DisplayName = "English (US)"; Name = "en-us"; Data = @($null) })
@@ -786,7 +798,8 @@ function Get-Windows-Download-Links([int]$SelectedVersion, [int]$SelectedRelease
 			}
 			try {
 				# Must add a referer for this request, else Microsoft's servers may deny it
-				$ref = "https://www.microsoft.com/software-download/windows11"
+				$ref = "https://www.microsoft.com/software-download/" + $WindowsVersions[$SelectedVersion][0][1].ToLowerInvariant()
+                if ($WindowsVersions[$SelectedVersion][0][0] -eq "Windows 11" -and $Arch -eq "ARM64") { $ref += "arm64" }
 				$r = Invoke-RestMethod -Headers @{ "Referer" = $ref } -UseBasicParsing -TimeoutSec $DefaultTimeout -SessionVariable "Session" $url
 				if ($r -eq $null) {
 					throw "Could not retrieve architectures from server"
@@ -896,7 +909,7 @@ if ($Cmd) {
 	$winLink = $null
 
 	# Windows 7 and non Windows platforms are too much of a liability
-	if ($winver -le [version]"6.1") {
+	if ($winver -le [version]"6.1" -and $Win -ne "List" -and $Rel -ne "List") {
 		Error(Get-Translation("This feature is not available on this platform."))
 		exit 403
 	}

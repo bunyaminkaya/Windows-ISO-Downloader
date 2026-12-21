@@ -22,7 +22,7 @@ def probe(url,opener=None,delay=time.sleep):
         try:
             for method in ('HEAD','GET'):
                 try:
-                    headers={'User-Agent':'WindowsISODownloader-link-health/3.6.0'}
+                    headers={'User-Agent':'WindowsISODownloader-link-health/3.6.1'}
                     if method=='GET':headers['Range']='bytes=0-0'
                     with opener.open(urllib.request.Request(url,method=method,headers=headers),timeout=30) as r:
                         # Close immediately; never read a potentially multi-GB response body.

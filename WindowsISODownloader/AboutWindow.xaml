@@ -2,29 +2,68 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Hakkında — Windows ISO Downloader" Icon="Assets/WindowsISODownloader.ico"
-        Width="510" Height="510" MinWidth="470" MinHeight="420" WindowStartupLocation="CenterOwner"
+        Width="720" Height="680" MinWidth="360" MinHeight="260" WindowStartupLocation="CenterOwner"
+        FontSize="14" FontFamily="Segoe UI"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}">
-  <Border Margin="24" Padding="24" CornerRadius="12" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+  <Window.Resources>
+    <Style TargetType="Hyperlink">
+      <Setter Property="Foreground" Value="{DynamicResource Accent2Brush}"/>
+      <Setter Property="TextDecorations" Value="Underline"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="ProgramCard" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource Panel2Brush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="Padding" Value="12,10"/>
+      <Setter Property="Margin" Value="0,0,0,8"/>
+    </Style>
+  </Window.Resources>
+  <Border Margin="16" Padding="18" CornerRadius="12" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
     <Grid>
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel>
-      <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-        <Image Source="Assets/WindowsISODownloader.png" Width="52" Height="52" Margin="0,0,14,0"/>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="Windows ISO Downloader" FontSize="22" FontWeight="SemiBold"/>
-          <TextBlock x:Name="AboutVersionText" Text="" Foreground="{DynamicResource MutedBrush}"/>
+      <ScrollViewer x:Name="AboutScroll" Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,4,0">
+          <Grid Margin="0,0,0,14">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Image Source="Assets/WindowsISODownloader.png" Width="52" Height="52" Margin="0,0,14,0"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="Windows ISO Downloader" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              <TextBlock x:Name="AboutVersionText" Foreground="{DynamicResource MutedBrush}"/>
+            </StackPanel>
+          </Grid>
+          <TextBlock x:Name="DeveloperText" Text="Geliştirici: Bünyamin Kaya" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap"/>
+          <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Grid.Column="0" TextWrapping="Wrap" Margin="0,0,12,8"><Run x:Name="EmailLabel" Text="E-posta: "/><Hyperlink NavigateUri="mailto:bunyaminkaya@gmail.com" RequestNavigate="Link_RequestNavigate">bunyaminkaya@gmail.com</Hyperlink></TextBlock>
+            <TextBlock Grid.Row="0" Grid.Column="1" TextWrapping="Wrap" Margin="0,0,0,8"><Run Text="Web: "/><Hyperlink NavigateUri="https://bunyaminkaya.com/" RequestNavigate="Link_RequestNavigate">bunyaminkaya.com</Hyperlink></TextBlock>
+            <TextBlock Grid.Row="1" Grid.Column="0" TextWrapping="Wrap" Margin="0,0,12,0"><Run Text="YouTube: "/><Hyperlink NavigateUri="https://www.youtube.com/@benbunyaminkaya" RequestNavigate="Link_RequestNavigate">@benbunyaminkaya</Hyperlink></TextBlock>
+            <TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap"><Run Text="Reddit: "/><Hyperlink NavigateUri="https://www.reddit.com/user/bunyaminkaya/" RequestNavigate="Link_RequestNavigate">u/bunyaminkaya</Hyperlink></TextBlock>
+          </Grid>
+          <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,12,0,14"/>
+          <TextBlock x:Name="OtherProgramsHeading" Text="Diğer programlarımız" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap"/>
+          <Border Style="{StaticResource ProgramCard}">
+            <TextBlock TextWrapping="Wrap"><Hyperlink x:Name="DriverBackupLink" NavigateUri="https://bunyaminkaya.com/double-driver-surucu-yedekleme/" RequestNavigate="Link_RequestNavigate"><Run x:Name="DriverBackupTitle" Text="Windows Sürücü Yedekleme Programı"/></Hyperlink></TextBlock>
+          </Border>
+          <Border Style="{StaticResource ProgramCard}">
+            <TextBlock TextWrapping="Wrap"><Hyperlink x:Name="DnsHubLink" NavigateUri="https://bunyaminkaya.com/dns-hub-programi/" RequestNavigate="Link_RequestNavigate"><Run x:Name="DnsHubTitle" Text="DNS Hub Programı: Windows’ta DNS Testi ve Değiştirme"/></Hyperlink></TextBlock>
+          </Border>
+          <Border Style="{StaticResource ProgramCard}">
+            <TextBlock TextWrapping="Wrap"><Hyperlink x:Name="UupStudioLink" NavigateUri="https://bunyaminkaya.com/uup-studio-windows-iso/" RequestNavigate="Link_RequestNavigate"><Run x:Name="UupStudioTitle" Text="UUP Studio ile Windows ISO Hazırlamak Artık Çok Daha Kolay!"/></Hyperlink></TextBlock>
+          </Border>
+          <Border Style="{StaticResource ProgramCard}">
+            <TextBlock TextWrapping="Wrap"><Hyperlink x:Name="TunvekLink" NavigateUri="https://bunyaminkaya.com/tunvek-ucretsiz-vpn/" RequestNavigate="Link_RequestNavigate"><Run x:Name="TunvekTitle" Text="Tunvek Ücretsiz VPN: Engellenen Sitelere Erişmenin Pratik Yolu"/></Hyperlink></TextBlock>
+          </Border>
+          <TextBlock x:Name="AboutNoticeText" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Text="Bu uygulama Microsoft ile bağlantılı değildir. LTSC değerlendirme dosyaları süreli kullanıma yöneliktir. Office kurulumu için geçerli lisans gerekir."/>
         </StackPanel>
-      </StackPanel>
-      <TextBlock x:Name="DeveloperText" Text="Geliştirici: Bünyamin Kaya" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
-      <TextBlock Foreground="{DynamicResource TextBrush}"><Run x:Name="EmailLabel" Text="E-posta: "/><Hyperlink NavigateUri="mailto:bunyaminkaya@gmail.com" RequestNavigate="Link_RequestNavigate">bunyaminkaya@gmail.com</Hyperlink></TextBlock>
-      <TextBlock Margin="0,10,0,0"><Run Text="Web: "/><Hyperlink NavigateUri="https://bunyaminkaya.com/" RequestNavigate="Link_RequestNavigate">bunyaminkaya.com</Hyperlink></TextBlock>
-      <TextBlock Margin="0,10,0,0"><Run Text="YouTube: "/><Hyperlink NavigateUri="https://www.youtube.com/@benbunyaminkaya" RequestNavigate="Link_RequestNavigate">@benbunyaminkaya</Hyperlink></TextBlock>
-      <TextBlock Margin="0,10,0,0"><Run Text="Reddit: "/><Hyperlink NavigateUri="https://www.reddit.com/user/bunyaminkaya/" RequestNavigate="Link_RequestNavigate">u/bunyaminkaya</Hyperlink></TextBlock>
-      <TextBlock x:Name="AboutNoticeText" Margin="0,22,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Text="Bu uygulama Microsoft ile bağlantılı değildir. LTSC değerlendirme dosyaları süreli kullanıma yöneliktir. Office kurulumu için geçerli lisans gerekir."/>
-      </StackPanel>
       </ScrollViewer>
-      <Button x:Name="CloseButton" Grid.Row="1" Content="Kapat" HorizontalAlignment="Right" Width="90" Margin="0,16,0,0" Click="CloseButton_Click"/>
+      <Button x:Name="CloseButton" Grid.Row="1" Content="Kapat" HorizontalAlignment="Right" MinWidth="96" Margin="0,12,0,0" Click="CloseButton_Click"/>
     </Grid>
   </Border>
 </Window>

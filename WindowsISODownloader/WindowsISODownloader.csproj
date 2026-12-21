@@ -3,13 +3,19 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
-    <Version>3.6.0</Version>
+    <Version>3.6.4</Version>
+    <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">8.0.34</RuntimeFrameworkVersion>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Windows ISO Downloader</AssemblyName>
     <RootNamespace>WindowsISODownloader</RootNamespace>
     <ApplicationIcon>Assets\WindowsISODownloader.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The primary UI is WPF, not a WinForms Application.Run entry point.
+         Manifest DPI awareness must be established before WPF creates HWNDs.
+         WinForms is used only for NotifyIcon. -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\WindowsISODownloader.ico" />

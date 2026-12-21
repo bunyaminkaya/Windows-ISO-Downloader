@@ -16,7 +16,7 @@ public partial class MainWindow
             string release=o.Get("--release","Latest");DownloadFile file;string? configuration=null;OfficeOptions? officeOptions=null;
             if(product is "Office" or "Office 2019") {officeOptions=new OfficeOptions(o.Get("--channel",product=="Office 2019"?"PerpetualVL2019":"Current"),o.Get("--languages",language).Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries),o.Get("--exclude").Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries),o.Flags.Contains("--visio"),o.Flags.Contains("--project"));officeOptions.Validate(product);}
             if(product is "Windows 11" or "Windows 10") {
-                if(o.Flags.Contains("--list")){var catalog=await QueryFidoReleasesAsync(product,token);Emit(new{product,releases=new[]{"Latest"}.Concat(catalog).ToArray(),architectures=product=="Windows 11"?new[]{"x64","arm64"}:new[]{"x64"}},json);return 0;}
+                if(o.Flags.Contains("--list")){var catalog=await QueryFidoReleasesAsync(product,token);Emit(new{product,releases=new[]{"Latest"}.Concat(catalog).ToArray(),architectures=WindowsMediaCatalog.Architectures(product)},json);return 0;}
                 if(release!="Latest"){var catalog=await QueryFidoReleasesAsync(product,token);var matches=catalog.Where(x=>x.Equals(release,StringComparison.OrdinalIgnoreCase)||x.StartsWith(release+" ",StringComparison.OrdinalIgnoreCase)).ToArray();if(matches.Length!=1)throw new ArgumentException(UiText.T("CliReleaseError"));release=matches[0];}
             }
             if(product=="Windows Server" && ServerCatalog.IsBundle(release) && !o.Flags.Contains("--list")) {
@@ -65,9 +65,9 @@ public partial class MainWindow
     private static void Emit(object value,bool json)=>Console.WriteLine(JsonSerializer.Serialize(value,new JsonSerializerOptions {WriteIndented=!json}));
     private static async Task<DownloadFile> ResolveCliFileAsync(string product,string release,string arch,string language,CancellationToken token) {
         if(product is "Windows 11" or "Windows 10") {
-            if(arch is not ("x64" or "arm64") || product=="Windows 10"&&arch!="x64")throw new ArgumentException(UiText.T("Error_3c7685b92c84"));
-            var a=arch=="arm64"?"ARM64":"x64";
-            if(release=="Latest"){var r=await GetOfficialWindowsReleaseAsync(product,a,token);return new(await ResolveUrlAsync(product,r.EditionId,a,language,token),".iso");}
+            if(!WindowsMediaCatalog.SupportsArchitecture(product,arch))throw new ArgumentException(UiText.T("Error_3c7685b92c84"));
+            var a=arch=="arm64"?"ARM64":arch;
+            if(release=="Latest"){var r=await GetOfficialWindowsReleaseAsync(product,a,token);return new(await ResolveCheckedWindowsUrlAsync(product,r,a,language,token),".iso");}
             return new(await ResolveHistoricalUrlAsync(product,release,a,language,token),".iso");
         }
         if(product=="Windows Server"){if(arch!="x64")throw new ArgumentException(UiText.T("Error_4f8ad51bf2b1"));if(release=="Latest")release="2025";return new(ServerCatalog.IsVirtualDisk(release)?ServerCatalog.GetVirtualDisk(release,language):ServerCatalog.GetIso(release,language),ServerCatalog.IsVirtualDisk(release)?(release=="2025VHDX"?".vhdx":".vhd"):".iso");}

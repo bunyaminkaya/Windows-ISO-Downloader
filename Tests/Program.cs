@@ -43,3 +43,7 @@ await DownloadTests.RunAsync();
 
 await ResumeTests.RunAsync();
 await AdvancedTests.RunAsync();
+
+WindowsMediaTests.Run();
+
+ViewportFitTests.Run();

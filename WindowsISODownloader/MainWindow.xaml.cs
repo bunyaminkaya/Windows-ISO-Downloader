@@ -26,10 +26,16 @@ public partial class MainWindow : Window
     private static readonly HttpClient DownloadClient = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(45) };
     private static readonly TimedMetadataCache ReleaseCache = new();
 
-    public MainWindow()
+    public MainWindow() : this(true) { }
+
+    // Used by the Windows-only layout smoke test to instantiate the real XAML
+    // without starting network requests, timers or writing user settings.
+    internal MainWindow(bool initializeRuntime)
     {
         InitializeComponent();
+        if (!initializeRuntime) return;
         AdaptiveWindow.Attach(this);
+        InitializeViewportBehaviour();
         VersionCombo.SelectionChanged += LtscVersionCombo_SelectionChanged;
         UiLanguageCombo.SelectedIndex = App.Language == "en" ? 1 : 0;
         App.LanguageChanged += ApplyLanguage;
@@ -132,7 +138,7 @@ public partial class MainWindow : Window
                 break;
             case "Windows 10":
                 Add(VersionCombo, App.T("Text_a7bd59bd7841"), "Latest");
-                Add(ArchitectureCombo, "x64", "x64");
+                Add(ArchitectureCombo, "x64", "x64"); Add(ArchitectureCombo, "x86", "x86");
                 AddCommonLanguages();
                 ProductInfoText.Text = App.T("Text_6be464afdc14");
                 break;
@@ -285,15 +291,11 @@ public partial class MainWindow : Window
             _ = RefreshWindowsReleaseAsync();
     }
 
-    private sealed record WindowsRelease(string Version, int EditionId);
+    private static Task<WindowsMediaCatalog.Release> GetOfficialWindowsReleaseAsync(string product, string arch, CancellationToken token) => ReleaseCache.GetAsync("windows:" + product + ":" + arch, () => FetchGetOfficialWindowsReleaseAsync(product, arch, CancellationToken.None), token);
 
-    private static Task<WindowsRelease> GetOfficialWindowsReleaseAsync(string product, string arch, CancellationToken token) => ReleaseCache.GetAsync("windows:" + product + ":" + arch, () => FetchGetOfficialWindowsReleaseAsync(product, arch, CancellationToken.None), token);
-
-    private static async Task<WindowsRelease> FetchGetOfficialWindowsReleaseAsync(string product, string arch, CancellationToken token)
+    private static async Task<WindowsMediaCatalog.Release> FetchGetOfficialWindowsReleaseAsync(string product, string arch, CancellationToken token)
     {
-        string page = product == "Windows 11"
-            ? (arch == "ARM64" ? "windows11arm64" : "windows11")
-            : "windows10iso";
+        string page = WindowsMediaCatalog.OfficialPage(product, arch);
         using var request = new HttpRequestMessage(HttpMethod.Get, "https://www.microsoft.com/en-us/software-download/" + page);
         request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) WindowsISODownloader/" + RuntimeInfo.Version + "");
         request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
@@ -304,23 +306,13 @@ public partial class MainWindow : Window
         {
             using var response = await Client.SendAsync(request, timeout.Token);
             response.EnsureSuccessStatusCode();
-            html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(timeout.Token));
+            html = await response.Content.ReadAsStringAsync(timeout.Token);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
             throw new IOException(App.T("Text_c9d41df82dec"));
         }
-        var versionMatch = Regex.Match(html, @"Version\s+(\d{2}H[12])", RegexOptions.IgnoreCase);
-        if (!versionMatch.Success) throw new IOException(App.T("Text_a56ef00cb485"));
-        var optionPattern = product == "Windows 10"
-            ? @"<option\s+value=""(\d+)""[^>]*>Windows 10 \(multi-edition ISO\)"
-            : arch == "ARM64"
-                ? @"<option\s+value=""(\d+)""[^>]*>Windows 11 \(multi-edition ISO for Arm64\)"
-                : @"<option\s+value=""(\d+)""[^>]*>Windows 11 \(multi-edition ISO for x64 devices\)";
-        var option = Regex.Match(html, optionPattern, RegexOptions.IgnoreCase);
-        if (!option.Success || !int.TryParse(option.Groups[1].Value, out var editionId))
-            throw new IOException(App.T("Text_918c4a7d9a47"));
-        return new WindowsRelease(versionMatch.Groups[1].Value.ToUpperInvariant(), editionId);
+        return WindowsMediaCatalog.ParseOfficialPage(product, arch, html);
     }
 
     private async Task RefreshWindowsReleaseAsync()
@@ -333,7 +325,7 @@ public partial class MainWindow : Window
             var release = await GetOfficialWindowsReleaseAsync(product, arch, CancellationToken.None);
             if (SelectedProduct() != product || SelectedArchitecture() != arch || VersionCombo.Items.Count == 0) return;
             (VersionCombo.Items[0] as ComboBoxItem)!.Content = product + " " + release.Version + " (Microsoft ISO)";
-            (VersionCombo.Items[0] as ComboBoxItem)!.Tag = release.EditionId.ToString();
+            (VersionCombo.Items[0] as ComboBoxItem)!.Tag = "Latest";
         }
         catch (Exception ex)
         {
@@ -562,9 +554,17 @@ public partial class MainWindow : Window
         if (SelectedProduct() == product && SelectedArchitecture() == arch && VersionCombo.Items.Count > 0)
         {
             (VersionCombo.Items[0] as ComboBoxItem)!.Content = product + " " + release.Version + " (Microsoft ISO)";
-            (VersionCombo.Items[0] as ComboBoxItem)!.Tag = release.EditionId.ToString();
+            (VersionCombo.Items[0] as ComboBoxItem)!.Tag = "Latest";
         }
-        return await ResolveUrlAsync(product, release.EditionId, arch, language, token);
+        return await ResolveCheckedWindowsUrlAsync(product, release, arch, language, token);
+    }
+
+    private static async Task<Uri> ResolveCheckedWindowsUrlAsync(string product, WindowsMediaCatalog.Release release, string arch, string language, CancellationToken token)
+    {
+        var uri = await ResolveUrlAsync(product, release.EditionId, arch, language, token);
+        if (!WindowsMediaCatalog.MatchesRelease(uri, product, release.Version, arch))
+            throw new IOException(App.T("Text_2f46ad6dde36"));
+        return uri;
     }
 
     private static async Task<Uri> ResolveUrlAsync(string product, int editionId, string arch, string language, CancellationToken token, string release = "Latest")
@@ -609,10 +609,7 @@ public partial class MainWindow : Window
         return uri;
     }
 
-    private static bool IsMicrosoftIsoUrl(Uri uri) =>
-        uri.Scheme == Uri.UriSchemeHttps &&
-        (uri.Host.Equals("microsoft.com", StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith(".microsoft.com", StringComparison.OrdinalIgnoreCase)) &&
-        uri.AbsolutePath.EndsWith(".iso", StringComparison.OrdinalIgnoreCase);
+    private static bool IsMicrosoftIsoUrl(Uri uri) => WindowsMediaCatalog.IsMicrosoftIsoUrl(uri);
 
     private async Task<string> DownloadServerBundleAsync(string release, string parent, CancellationToken token)
     {
@@ -673,8 +670,7 @@ public partial class MainWindow : Window
     private static async Task<Uri> ResolveHistoricalUrlAsync(string product, string release, string architecture, string language, CancellationToken token)
     {
         var uri = await ResolveUrlAsync(product, 0, architecture, language, token, release);
-        var expected = Regex.Match(release, @"\d{2}H[12]", RegexOptions.IgnoreCase).Value;
-        if (expected.Length == 0 || !Regex.Match(Path.GetFileName(uri.AbsolutePath), @"\d{2}H[12]", RegexOptions.IgnoreCase).Value.Equals(expected, StringComparison.OrdinalIgnoreCase))
+        if (!WindowsMediaCatalog.MatchesRelease(uri, product, release, architecture))
             throw new IOException(App.T("Text_2f46ad6dde36"));
         return uri;
     }
