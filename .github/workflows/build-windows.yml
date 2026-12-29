@@ -146,7 +146,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'release-'))
     needs: build
     runs-on: windows-latest
     permissions:
@@ -155,27 +155,49 @@ jobs:
     steps:
       - name: Check out release trust configuration
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Publish tested build for version tag
+      - name: Prepare tested draft release for publisher signing
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $ErrorActionPreference = 'Stop'
+          [xml]$project = Get-Content 'WindowsISODownloader/WindowsISODownloader.csproj' -Raw
+          $version = [string]$project.Project.PropertyGroup.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid project version.' }
+          $tag = 'v' + $version
+          if ($env:GITHUB_REF -like 'refs/tags/*' -and $env:GITHUB_REF_NAME -cne $tag) { throw 'Tag and project version differ.' }
+          if ($env:GITHUB_REF -like 'refs/heads/*' -and $env:GITHUB_REF_NAME -cne ('release-' + $version)) { throw 'Release branch and project version differ.' }
+          $trust = Get-Content 'WindowsISODownloader/UpdateTrust.json' -Raw | ConvertFrom-Json
+          if (-not $trust.Modulus -or -not $trust.Exponent) { throw 'Cannot stage a release without a publisher public key.' }
+          $rsa = [Security.Cryptography.RSA]::Create()
+          try {
+            $params = [Security.Cryptography.RSAParameters]::new()
+            $params.Modulus = [Convert]::FromBase64String($trust.Modulus)
+            $params.Exponent = [Convert]::FromBase64String($trust.Exponent)
+            $rsa.ImportParameters($params)
+            if ($rsa.KeySize -lt 3072) { throw 'Invalid publisher RSA key size.' }
+          } finally { $rsa.Dispose() }
+          # Never replace an existing release or its assets, including a signed draft.
+          gh release view $tag -R $env:GITHUB_REPOSITORY --json isDraft,tagName
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists. Existing release and assets are unchanged."
+            exit 0
+          }
           foreach ($arch in @('x64','arm64')) {
             gh run download $env:GITHUB_RUN_ID -R $env:GITHUB_REPOSITORY -n "Windows-ISO-Downloader-win-$arch" -D $env:RUNNER_TEMP
             if ($LASTEXITCODE -ne 0) { throw "Could not download tested $arch build." }
           }
-          if ($LASTEXITCODE -ne 0) { throw 'Could not download tested build.' }
           $x64 = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-x64.zip'
           $arm64 = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-arm64.zip'
+          $source = Join-Path $env:RUNNER_TEMP "Windows-ISO-Downloader-V$version-Kaynak.zip"
+          git archive --format=zip "--output=$source" HEAD
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $source)) { throw 'Source archive failed.' }
           $sums = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
-          $lines = @($x64,$arm64) | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_) }
+          $lines = @($x64,$arm64,$source) | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_) }
           [IO.File]::WriteAllLines($sums,$lines,[Text.UTF8Encoding]::new($false))
-          $trust = Get-Content 'WindowsISODownloader/UpdateTrust.json' -Raw | ConvertFrom-Json
-          $releaseArgs = @('release','create',$env:GITHUB_REF_NAME,$x64,$arm64,$sums,'-R',$env:GITHUB_REPOSITORY,'--title',"Windows ISO Downloader $env:GITHUB_REF_NAME",'--generate-notes')
-          if ($trust.Modulus -or $trust.Exponent) {
-            # The private key is never placed in GitHub. The author must sign both
-            # ZIPs locally, upload the .sig assets, and publish the draft.
-            $releaseArgs += '--draft'
-          }
+          $releaseArgs = @('release','create',$tag,$x64,$arm64,$source,$sums,'-R',$env:GITHUB_REPOSITORY,'--title',"Windows ISO Downloader $tag Final",'--target',$env:GITHUB_SHA,'--draft')
+          $releaseNote = "SURUM-$version.md"
+          if (Test-Path -LiteralPath $releaseNote -PathType Leaf) { $releaseArgs += @('--notes-file',$releaseNote) }
+          else { $releaseArgs += '--generate-notes' }
           gh @releaseArgs
-          if ($LASTEXITCODE -ne 0) { throw 'GitHub Release creation failed.' }
+          if ($LASTEXITCODE -ne 0) { throw 'GitHub draft creation failed.' }
