@@ -14,8 +14,30 @@ assert "MainScroll" not in named
 assert named["ContentGrid"].get("Width") is None
 assert named["ContentGrid"].get("SizeChanged") is None
 rows = named["ContentGrid"].find(w + "Grid.RowDefinitions")
-assert len(rows) == 6 and all(e.get("Height") == "Auto" for e in rows)
-assert named["FooterGrid"].get("Grid.Row") == "5"
+assert len(rows) == 5 and all(e.get("Height") == "Auto" for e in rows)
+assert not {"SiteBanner", "PromotionText", "VisitSiteButton", "LogoLightLetters"}.intersection(named)
+shell = named["MainShell"]
+assert [r.get("Height") for r in shell.find(w+"Grid.RowDefinitions")] == ["*", "Auto"]
+assert named["MainViewport"] in list(shell) and named["MainViewport"].get("Grid.Row")=="0"
+footer=named["DeveloperStatusBar"]
+assert footer in list(shell) and footer.get("Grid.Row")=="1"
+assert footer.get("Background")==tree.getroot().get("Background")=="{DynamicResource BgBrush}"
+assert footer.get("BorderThickness")=="0" and footer.get("BorderBrush") is None
+assert named["DeveloperStatusText"].get("Text")=="Geliştirici: Bünyamin KAYA"
+assert named["DeveloperStatusText"].get("Foreground")==named["DeveloperSiteLink"].get("Foreground")=="{DynamicResource MutedBrush}"
+assert named["DeveloperSiteText"].get("TextAlignment")=="Right"
+assert named["DeveloperSiteLink"].get("NavigateUri")=="https://bunyaminkaya.com/"
+assert named["DeveloperSiteLink"].get("RequestNavigate")=="DeveloperSiteLink_RequestNavigate"
+assert named["DeveloperSiteLink"].find(w+"Run").get("Text")=="https://bunyaminkaya.com"
+logic=(root/"WindowsISODownloader/MainWindow.xaml.cs").read_text()
+assert "void DeveloperSiteLink_RequestNavigate(" in logic and 'ProcessStartInfo("https://bunyaminkaya.com/")' in logic
+assert "LogoLightLetters" not in logic and "PromotionText" not in logic and "VisitSiteButton" not in logic
+assert tree.getroot().get("Height")=="690" and "initialHeight: 690" in logic
+assert "Developer: Bünyamin KAYA" in logic
+header=named["HeaderActions"]
+assert header.tag==w+"UniformGrid" and header.get("Rows")=="1" and header.get("Columns")=="2"
+assert [el.get(x+"Name") for el in header.findall(w+"Button")]==["SettingsButton","AboutButton"]
+assert named["SettingsButton"].get("Style")==named["AboutButton"].get("Style")=="{StaticResource HeaderActionStyle}"
 assert named["HashValue"].get("Style") == named["ExpectedHash"].get("Style") == "{StaticResource HashFieldStyle}"
 field = {el.get("Property"): el.get("Value") for el in styles["HashFieldStyle"].findall(w + "Setter")}
 compare = {el.get("Property"): el.get("Value") for el in styles["HashCompareStyle"].findall(w + "Setter")}
@@ -34,4 +56,4 @@ assert not any(e.get("ToolTip") for e in app.iter(w + "TextBlock"))
 assert any(e.get("TargetType") == "ToolTip" for e in app.iter(w + "Style"))
 manifest = (root / "WindowsISODownloader/app.manifest").read_text()
 assert "PerMonitorV2,PerMonitor" in manifest
-print("PASS: uniform viewport, adjacent footer, no page scrollbar, hash alignment and themed popup/tooltip, per-monitor DPI.")
+print("PASS: uniform viewport, paired header actions, pinned responsive developer footer, no page scrollbar, hash alignment and themed popup/tooltip, per-monitor DPI.")
