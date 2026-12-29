@@ -2,6 +2,7 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import json
+import base64
 root=Path(__file__).resolve().parents[1]
 src=root/"WindowsISODownloader"
 read=lambda p:(src/p).read_text(encoding="utf-8-sig")
@@ -30,7 +31,15 @@ assert "if (key.IsConfigured) key.Verify(spec)" in package and "Thumbprint" in p
 assert "ExtractToDirectory(" not in package
 assert "ExactAssetUrl" in metadata and "Duplicate release asset" in metadata
 assert 'UpdateTrust.json' in read("WindowsISODownloader.csproj") and 'UpdateTrust.json' in read("Kurulum.ps1")
-trust=json.loads(read("UpdateTrust.json"));assert set(trust)=={"Modulus","Exponent"} and trust=={"Modulus":"","Exponent":""}
+trust=json.loads(read("UpdateTrust.json"))
+assert set(trust)=={"Modulus","Exponent"} and all(isinstance(v,str) for v in trust.values())
+if trust["Modulus"] or trust["Exponent"]:
+    modulus=base64.b64decode(trust["Modulus"],validate=True)
+    exponent=base64.b64decode(trust["Exponent"],validate=True)
+    assert int.from_bytes(modulus,"big").bit_length()>=3072 and int.from_bytes(modulus,"big")%2==1
+    assert int.from_bytes(exponent,"big")>=3 and int.from_bytes(exponent,"big")%2==1
+else:
+    assert trust=={"Modulus":"","Exponent":""}
 for key in ("UpdateDownloading","UpdateInstalling","UpdateCancelled","UpdateSignatureRequired","UpdateSignatureInvalid","UpdateInstallPath"):
     for lang in ("Strings.resx","Strings.en.resx"):
         assert any(n.get("name")==key and (n.findtext("value") or "").strip() for n in ET.parse(src/lang).iter("data"))
