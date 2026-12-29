@@ -177,6 +177,11 @@ internal static class Program
         Ensure(valueText.FontSize == 14 && valueText.FontFamily.Source == inter.Source, "Speed menu does not match the Inter 14 DIP toolbar");
         Ensure(chevron.Data != null && product.FontSize == 20, "Shared vector arrow or main menu dimensions missing");
         
+        // Geometry tests are detached to simulate exact client dimensions. For
+        // theme invalidation restore the logical Window parents: application
+        // ResourceDictionary changes propagate through registered windows.
+        window.Content = shell;
+        manager.Content = managerRoot;
         // Exercise the two tab states in both palettes without writing user theme settings.
         var themeProperty = typeof(App).GetProperty("ThemeMode", BindingFlags.Static | BindingFlags.NonPublic)!;
         var applyTheme = typeof(App).GetMethod("ApplyTheme", BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -187,8 +192,9 @@ internal static class Program
             shell.Measure(new Size(1280,655)); shell.Arrange(new Rect(new Point(),new Size(1280,655))); shell.UpdateLayout();
             Ensure(statusBar.Background is SolidColorBrush footerBrush &&
                    footerBrush.Color==((SolidColorBrush)app.Resources["BgBrush"]).Color &&
+                   window.Background is SolidColorBrush windowBrush && windowBrush.Color==footerBrush.Color &&
                    statusBar.BorderThickness == new Thickness(0),
-                   "Status bar must seamlessly match the window and have no divider in " + theme);
+                   $"Status bar must seamlessly match the window and have no divider in {theme}: footer={statusBar.Background}, window={window.Background}, expected={app.Resources["BgBrush"]}, border={statusBar.BorderThickness}");
             Ensure(developerText.Foreground is SolidColorBrush devBrush &&
                    devBrush.Color==((SolidColorBrush)app.Resources["MutedBrush"]).Color &&
                    siteLink.Foreground is SolidColorBrush siteBrush && siteBrush.Color==devBrush.Color,
@@ -241,7 +247,7 @@ internal static class Program
                 ((Button)preferences.FindName("CancelUpdateButton")).Visibility==Visibility.Visible &&
                 !((Button)preferences.FindName("ManagedDownloadsButton")).IsEnabled,"Update progress and operation guard");
             typeof(SettingsWindow).GetMethod("RefreshUpdateProgress",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(preferences,new object?[]{null,false,false});
-            preferences.Content=null;
+            // Retain the logical parent for live palette invalidation.
             foreach (var theme in new[]{"Dark","Light"})
             {
                 themeProperty.GetSetMethod(true)!.Invoke(null,new object[]{theme});
@@ -297,7 +303,7 @@ internal static class Program
             var hardwareRows = (ItemsControl)tools.FindName("HardwareRows");
             typeof(SystemToolsWindow).GetMethod("ShowCompatibilityResults",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(tools,new[]{sample});
             Ensure(hardwareRows.Items.Count==8,"Missing hardware table rows");
-            tools.Content = null;
+            // Retain the logical parent for live palette invalidation.
             foreach (var theme in new[] { "Dark", "Light" })
             {
                 themeProperty.GetSetMethod(true)!.Invoke(null, new object[] { theme });
