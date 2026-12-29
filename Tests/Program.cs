@@ -42,7 +42,10 @@ Console.WriteLine("PASS: ISO selection, all VHD parts, HTTPS sources, invalid la
 await DownloadTests.RunAsync();
 
 await ResumeTests.RunAsync();
+await Stage1Tests.RunAsync();
+await TechnicalToolsTests.RunAsync();
 await AdvancedTests.RunAsync();
+UpdateInstallerTests.Run();
 
 WindowsMediaTests.Run();
 

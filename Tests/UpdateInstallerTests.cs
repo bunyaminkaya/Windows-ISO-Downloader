@@ -1,0 +1,94 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using WindowsISODownloader;
+
+internal static class UpdateInstallerTests
+{
+    private static void Check(bool ok,string message) { if (!ok) throw new Exception(message); }
+    private static void Reject(Action action,string message)
+    {
+        bool failed=false;
+        try { action(); } catch (Exception ex) when (ex is IOException or ArgumentException or CryptographicException) { failed=true; }
+        Check(failed,message);
+    }
+    internal static void Run()
+    {
+        string sandbox=Path.Combine(Path.GetTempPath(),"wid-update-fixture-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(sandbox);
+        try
+        {
+            // Real RSA signing/verification; no production key material.
+            using var signer=RSA.Create(3072);
+            var config=signer.ExportParameters(false);
+            var publicKey=new UpdatePublicKey(Convert.ToBase64String(config.Modulus!),Convert.ToBase64String(config.Exponent!));
+            var unsigned=new UpdatePackageSpec("v3.6.13","x64","Windows-ISO-Downloader-win-x64.zip",2_000_000,new string('a',64),null);
+            unsigned.Validate(new Version(3,6,12),"x64");
+            var signed=unsigned with { Signature=Convert.ToBase64String(signer.SignData(unsigned.SignedMessage(),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1)) };
+            publicKey.Verify(signed);
+            Reject(()=>publicKey.Verify(signed with { Sha256=new string('b',64) }),"Modified hash must fail signature");
+            Reject(()=>publicKey.Verify(signed with { Architecture="arm64" }),"Modified architecture must fail signature");
+            Reject(()=>publicKey.Verify(signed with { Tag="v3.6.14" }),"Modified tag must fail signature");
+            Reject(()=>publicKey.Verify(signed with { AssetName="another.zip" }),"Modified asset name must fail signature");
+            Reject(()=>publicKey.Verify(unsigned),"Missing signature must fail");
+            Reject(()=>publicKey.Verify(signed with { Size=2_000_001 }),"Modified size must fail signature");
+            string bytesPath=Path.Combine(sandbox,"signed-bytes.zip");
+            File.WriteAllBytes(bytesPath,new byte[2_000_000]);
+            var actualSpec=unsigned with { Sha256=UpdatePackage.HashFile(bytesPath) };
+            actualSpec=actualSpec with { Signature=Convert.ToBase64String(signer.SignData(actualSpec.SignedMessage(),HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1)) };
+            UpdatePackage.VerifyArchive(bytesPath,actualSpec,publicKey);
+            using(var changed=new FileStream(bytesPath,FileMode.Open,FileAccess.Write)){changed.WriteByte(1);}
+            Reject(()=>UpdatePackage.VerifyArchive(bytesPath,actualSpec,publicKey),"Same-length altered package must fail SHA-256");
+            Reject(()=>signed.Validate(new Version(3,6,13),"x64"),"Same version or downgrade must fail");
+            Reject(()=>signed.Validate(new Version(3,6,12),"arm64"),"Wrong architecture must fail");
+            // Duplicate/path traversal fixtures: extraction must reject before touching outside its folder.
+            string bad=Path.Combine(sandbox,"bad.zip");
+            using(var zip=ZipFile.Open(bad,ZipArchiveMode.Create))
+            {
+                foreach(var name in UpdatePackage.Files)
+                {
+                    var entry=zip.CreateEntry(name=="Fido.ps1"?"../"+name:"release/"+name);
+                    using var writer=new StreamWriter(entry.Open()); writer.Write("fixture");
+                }
+            }
+            Reject(()=>UpdatePackage.Extract(bad,Path.Combine(sandbox,"bad-extract")),"Traversal archive rejected");
+            Check(!File.Exists(Path.Combine(sandbox,"Fido.ps1")),"No extraction into parent");
+            string dup=Path.Combine(sandbox,"dup.zip");
+            using(var zip=ZipFile.Open(dup,ZipArchiveMode.Create))
+            {
+                foreach(var name in UpdatePackage.Files.Append("Fido.ps1"))
+                { using var writer=new StreamWriter(zip.CreateEntry("release/"+name).Open()); writer.Write("fixture"); }
+            }
+            Reject(()=>UpdatePackage.Extract(dup,Path.Combine(sandbox,"dup-extract")),"Duplicate executable/companion rejected");
+            // Real file-system transaction: old exe, Fido/licences, missing companion, preserved user data.
+            string root=Path.Combine(sandbox,"application"), stage=Path.Combine(root,"stage"), payload=Path.Combine(stage,"payload");
+            Directory.CreateDirectory(payload);
+            foreach(var name in UpdatePackage.Files)
+            {
+                if(name!="INTER-OFL.txt") File.WriteAllText(Path.Combine(root,name),"old "+name);
+                File.WriteAllText(Path.Combine(payload,name),"new "+name);
+            }
+            File.WriteAllText(Path.Combine(root,"personal.iso"),"user file");
+            var transaction=UpdateTransaction.Prepare(root,stage,payload);
+            transaction.Install();
+            Check(UpdatePackage.Files.All(name=>File.ReadAllText(Path.Combine(root,name))=="new "+name),"All fixed files installed");
+            Check(File.ReadAllText(Path.Combine(root,"personal.iso"))=="user file","User file unchanged");
+            transaction.Rollback();
+            Check(UpdatePackage.Files.Where(n=>n!="INTER-OFL.txt").All(n=>File.ReadAllText(Path.Combine(root,n))=="old "+n),"All old files restored");
+            Check(!File.Exists(Path.Combine(root,"INTER-OFL.txt")),"Only newly-created companion removed");
+            Check(File.Exists(Path.Combine(transaction.BackupDirectory,UpdatePackage.ExeName)),"Recovery backup retained");
+            // Inject a failure after the sidecars were already replaced.
+            string stage2=Path.Combine(root,"stage2"), payload2=Path.Combine(stage2,"payload");
+            Directory.CreateDirectory(payload2);
+            foreach(var name in UpdatePackage.Files) File.WriteAllText(Path.Combine(payload2,name),"next "+name);
+            var partial=UpdateTransaction.Prepare(root,stage2,payload2);
+            File.WriteAllText(Path.Combine(payload2,UpdatePackage.ExeName),"tampered");
+            Reject(partial.Install,"Tampered executable must fail mid-transaction");
+            partial.Rollback();
+            Check(File.ReadAllText(Path.Combine(root,"Fido.ps1"))=="old Fido.ps1","Partial replacement rolled back");
+            Check(File.ReadAllText(Path.Combine(root,UpdatePackage.ExeName))=="old "+UpdatePackage.ExeName,"Original executable retained");
+            Check(File.ReadAllText(Path.Combine(root,"personal.iso"))=="user file","User file survived rollback");
+            Console.WriteLine("PASS: RSA trust, identity, archive path constraints, exact backups, atomic file replacement, full and partial rollback.");
+        }
+        finally { Directory.Delete(sandbox,true); }
+    }
+}
