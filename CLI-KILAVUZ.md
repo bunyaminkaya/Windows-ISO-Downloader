@@ -1,3 +1,5 @@
+> **v3.6.16:** Kullanıcı paketinde wid.cmd bulunmaz. EXE komut satırı seçenekleri korunur; örneğin `start /wait "" "Windows ISO Downloader.exe" --help`.
+
 # Komut satırı kullanımı — 3.6.4
 ZIP’in tamamını çıkarın. Fido.ps1 ve lisansı EXE ile aynı klasörde kalsın.
 `wid.cmd` komutunu kullanın; Windows GUI alt sistemi EXE’sinin bitmesini batch dosyası bekler. Doğrudan EXE’yi CMD’den çağırıyorsanız `start /wait "" "Windows ISO Downloader.exe" ...` kullanın.

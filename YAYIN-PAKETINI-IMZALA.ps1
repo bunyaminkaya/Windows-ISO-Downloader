@@ -32,7 +32,10 @@ try {
     $archive = [IO.Compression.ZipFile]::OpenRead($zip.FullName)
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('wid-release-check-'+[guid]::NewGuid().ToString('N')+'.exe')
     try {
-        foreach ($name in @('Windows ISO Downloader.exe','Fido.ps1','FIDO-LICENSE.txt','INTER-OFL.txt')) {
+        $required = @('Windows ISO Downloader.exe')
+        if ($v -lt [version]'3.6.16' -or $zip.Name -match '-IMZALI\.zip$') { $required += @('Fido.ps1','FIDO-LICENSE.txt','INTER-OFL.txt') }
+        if ($v -ge [version]'3.6.16' -and @($archive.Entries | Where-Object { $_.Name }).Count -ne $required.Count) { throw 'Unexpected release package files.' }
+        foreach ($name in $required) {
             $entries = @($archive.Entries | Where-Object Name -eq $name)
             if ($entries.Count -ne 1 -or $entries[0].Length -le 0) { throw "Missing/ambiguous release file: $name" }
             if ($name -eq 'Windows ISO Downloader.exe') {

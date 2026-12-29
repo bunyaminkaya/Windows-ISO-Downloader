@@ -12,6 +12,7 @@ if (Get-Process -Name 'Windows ISO Downloader','wid-update-worker' -ErrorAction 
 }
 $journal = @(Get-Content -LiteralPath (Join-Path $stage.FullName 'journal.json') -Raw | ConvertFrom-Json)
 $allowed = @('Windows ISO Downloader.exe','Fido.ps1','FIDO-LICENSE.txt','INTER-OFL.txt')
+if ($journal.Count -eq 1 -and $journal[0].Name -ceq 'Windows ISO Downloader.exe') { $allowed = @('Windows ISO Downloader.exe') }
 if ($journal.Count -ne $allowed.Count) { throw 'Invalid recovery journal.' }
 $checked = @()
 foreach ($name in $allowed) {

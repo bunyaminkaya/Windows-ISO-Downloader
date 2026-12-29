@@ -1,3 +1,5 @@
+> **v3.6.16:** Tek EXE ve geçiş paketi kuralları için [TEK-EXE-GECIS.md](TEK-EXE-GECIS.md) belgesine bakın. Aşağıdaki dört dosyalı akış 3.6.15 ile geriye uyumludur.
+
 # Windows ISO Downloader — güvenli otomatik güncelleme (3.6.12)
 
 ## Kullanıcı açısından
