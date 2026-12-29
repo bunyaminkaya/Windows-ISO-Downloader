@@ -1,0 +1,1 @@
+v3.6.16 GitHub yayin taslagindan iki normal ZIP, iki IMZALI ZIP ve SHA256SUMS.txt dosyalarini bu klasore alin. FINAL-PAKETLERI-IMZALA.cmd dosyasini calistirin. Ozel anahtari paylasmayin.
