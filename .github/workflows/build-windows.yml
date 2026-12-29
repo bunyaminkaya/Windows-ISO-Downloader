@@ -3,8 +3,6 @@ name: Build Windows EXE
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['.github/release-3.6.4.request']
     tags:
       - 'v*'
 
@@ -53,6 +51,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Responsive XAML checks failed.' }
           python Scripts/test_link_health.py
           if ($LASTEXITCODE -ne 0) { throw 'Link health checks failed.' }
+          python Scripts/test_theme_fonts.py
+          if ($LASTEXITCODE -ne 0) { throw 'Theme/font checks failed.' }
+          python Scripts/test_stage1.py
+          if ($LASTEXITCODE -ne 0) { throw 'Stage 1 source checks failed.' }
+          python Scripts/test_auto_update.py
+          if ($LASTEXITCODE -ne 0) { throw 'Automatic update source checks failed.' }
+          python Scripts/test_ui_polish.py
+          if ($LASTEXITCODE -ne 0) { throw 'Button and compatibility table checks failed.' }
+          python Scripts/test_settings_scope.py
+          if ($LASTEXITCODE -ne 0) { throw 'Settings and scope checks failed.' }
+          python Scripts/test_technical_tools.py
+          if ($LASTEXITCODE -ne 0) { throw 'Technical tools source checks failed.' }
+          python Scripts/test_installer_sources.py
+          if ($LASTEXITCODE -ne 0) { throw 'Installer source checks failed.' }
+          pwsh -NoProfile -File Tests/InstallerSourceRegression.ps1
+          if ($LASTEXITCODE -ne 0) { throw 'Installer staging checks failed.' }
           dotnet run --project Tests/CatalogTests.csproj -c Release
           if ($LASTEXITCODE -ne 0) { throw 'C# regression checks failed.' }
           pwsh -NoProfile -File Tests/FidoRegression.ps1
@@ -78,7 +92,10 @@ jobs:
             if ([string]$project.Project.PropertyGroup.Version -ne $env:GITHUB_REF_NAME.TrimStart('v')) { throw 'Tag and application Version must match.' }
           }
           $publish = Join-Path $env:RUNNER_TEMP 'wid-publish-${{ matrix.arch }}'
-          dotnet publish 'WindowsISODownloader/WindowsISODownloader.csproj' -c Release -r win-${{ matrix.arch }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $publish
+          $staged = Join-Path $env:RUNNER_TEMP 'wid-build-${{ matrix.arch }}'
+          & ./Tests/InstallerSourceRegression.ps1 -StagePath $staged
+          $stagedProject = Join-Path $staged 'WindowsISODownloader.csproj'
+          dotnet publish $stagedProject -c Release -r win-${{ matrix.arch }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $publish
           if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
           $exe = Join-Path $publish 'Windows ISO Downloader.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'EXE was not produced.' }
@@ -90,6 +107,7 @@ jobs:
         run: |
           & .\Tests\FidoRegression.ps1
           & .\Tests\SdkHealthRegression.ps1
+          & .\Tests\InstallerSourceRegression.ps1
           & .\Tests\OfficeLauncherRegression.ps1
 
       - name: Windows runtime smoke checks (x64 only)
@@ -97,7 +115,7 @@ jobs:
         shell: powershell
         run: |
           & .\Tests\CliWindows.ps1 -Exe (Join-Path $env:RUNNER_TEMP 'wid-publish-x64\Windows ISO Downloader.exe')
-          # CliWindows.ps1 throws on failure; LASTEXITCODE does not track PowerShell scripts.
+          if ($LASTEXITCODE -ne 0) { throw 'Windows CLI runtime checks failed.' }
           & .\Tests\WindowsSmoke.ps1 -Exe (Join-Path $env:RUNNER_TEMP 'wid-publish-x64\Windows ISO Downloader.exe')
 
       - name: Package EXE with required Fido files
@@ -111,7 +129,8 @@ jobs:
           foreach ($name in @('Fido.ps1', 'FIDO-LICENSE.txt')) {
             Copy-Item -LiteralPath (Join-Path 'WindowsISODownloader' $name) -Destination $package -Force
           }
-          foreach ($name in @('wid.cmd','CLI-KILAVUZ.md','SURUM-3.6.4.md','DOGRULAMA-RAPORU.md')) { Copy-Item -LiteralPath $name -Destination $package -Force }
+          Copy-Item -LiteralPath 'WindowsISODownloader/Assets/Fonts/OFL.txt' -Destination (Join-Path $package 'INTER-OFL.txt') -Force
+          foreach ($name in @('wid.cmd','CLI-KILAVUZ.md','SURUM-3.6.15-ONIZLEME.md','OTOMATIK-GUNCELLEME.md','GERI-YUKLE.ps1','GELISTIRME-PLANI-GUNCEL.md','DOGRULAMA-RAPORU.md')) { Copy-Item -LiteralPath $name -Destination $package -Force }
           $zip = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-${{ matrix.arch }}.zip'
           Compress-Archive -LiteralPath $package -DestinationPath $zip -Force
           if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Release ZIP was not produced.' }
@@ -124,13 +143,15 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: windows-latest
     permissions:
       contents: write
       actions: read
     steps:
+      - name: Check out release trust configuration
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Publish tested build for version tag
         shell: pwsh
         env:
@@ -146,7 +167,12 @@ jobs:
           $sums = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
           $lines = @($x64,$arm64) | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_) }
           [IO.File]::WriteAllLines($sums,$lines,[Text.UTF8Encoding]::new($false))
-          $tag = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME } else { 'v3.6.4' }
-          $notes = 'Windows ISO Downloader 3.6.4: Windows 11 26H2/25H2 x64 ve ARM64; Windows 10 22H2 x64/x86; orantılı pencere ve DPI düzeltmeleri; yenilenen Hakkında bölümü. ZIP paketinin tamamını çıkarın. EXE dosyaları Authenticode ile imzalanmamıştır. SHA256SUMS.txt bütünlük kontrolü içindir; yayıncı imzasının yerine geçmez. ARM64 fiziksel cihaz testi yapılmamıştır. Microsoft ürünlerinin indirilmesi lisans veya etkinleştirme hakkı sağlamaz.'
-          gh release create $tag $x64 $arm64 $sums -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Windows ISO Downloader $tag" --notes $notes --latest
+          $trust = Get-Content 'WindowsISODownloader/UpdateTrust.json' -Raw | ConvertFrom-Json
+          $releaseArgs = @('release','create',$env:GITHUB_REF_NAME,$x64,$arm64,$sums,'-R',$env:GITHUB_REPOSITORY,'--title',"Windows ISO Downloader $env:GITHUB_REF_NAME",'--generate-notes')
+          if ($trust.Modulus -or $trust.Exponent) {
+            # The private key is never placed in GitHub. The author must sign both
+            # ZIPs locally, upload the .sig assets, and publish the draft.
+            $releaseArgs += '--draft'
+          }
+          gh @releaseArgs
           if ($LASTEXITCODE -ne 0) { throw 'GitHub Release creation failed.' }
