@@ -58,6 +58,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Theme/font checks failed.' }
           python Scripts/test_stage1.py
           if ($LASTEXITCODE -ne 0) { throw 'Stage 1 source checks failed.' }
+          python Scripts/test_single_exe.py
+          if ($LASTEXITCODE -ne 0) { throw 'Single EXE source checks failed.' }
           python Scripts/test_auto_update.py
           if ($LASTEXITCODE -ne 0) { throw 'Automatic update source checks failed.' }
           python Scripts/test_ui_polish.py
@@ -103,7 +105,7 @@ jobs:
           $exe = Join-Path $publish 'Windows ISO Downloader.exe'
           if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'EXE was not produced.' }
           if ((Get-Item -LiteralPath $exe).Length -lt 1000000) { throw 'EXE is unexpectedly small.' }
-          foreach ($name in @('Fido.ps1','FIDO-LICENSE.txt')) { Copy-Item -LiteralPath (Join-Path 'WindowsISODownloader' $name) -Destination $publish -Force }
+          # Do not copy companions; the CLI and GUI smoke tests must run with the EXE alone.
 
       - name: Validate Windows PowerShell 5.1
         shell: powershell
@@ -121,28 +123,31 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Windows CLI runtime checks failed.' }
           & .\Tests\WindowsSmoke.ps1 -Exe (Join-Path $env:RUNNER_TEMP 'wid-publish-x64\Windows ISO Downloader.exe')
 
-      - name: Package EXE with required Fido files
+      - name: Package clean EXE and backwards-compatible update archive
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $package = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-${{ matrix.arch }}'
           $publish = Join-Path $env:RUNNER_TEMP 'wid-publish-${{ matrix.arch }}'
-          New-Item -ItemType Directory -Path $package -Force | Out-Null
-          Copy-Item -LiteralPath (Join-Path $publish 'Windows ISO Downloader.exe') -Destination $package -Force
-          foreach ($name in @('Fido.ps1', 'FIDO-LICENSE.txt')) {
-            Copy-Item -LiteralPath (Join-Path 'WindowsISODownloader' $name) -Destination $package -Force
-          }
-          Copy-Item -LiteralPath 'WindowsISODownloader/Assets/Fonts/OFL.txt' -Destination (Join-Path $package 'INTER-OFL.txt') -Force
-          foreach ($name in @('wid.cmd','CLI-KILAVUZ.md','SURUM-3.6.15-ONIZLEME.md','OTOMATIK-GUNCELLEME.md','GERI-YUKLE.ps1','GELISTIRME-PLANI-GUNCEL.md','DOGRULAMA-RAPORU.md')) { Copy-Item -LiteralPath $name -Destination $package -Force }
+          $exe = Join-Path $publish 'Windows ISO Downloader.exe'
           $zip = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-${{ matrix.arch }}.zip'
-          Compress-Archive -LiteralPath $package -DestinationPath $zip -Force
-          if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) { throw 'Release ZIP was not produced.' }
+          Compress-Archive -LiteralPath $exe -DestinationPath $zip -Force
+          $package = Join-Path $env:RUNNER_TEMP 'wid-legacy-${{ matrix.arch }}'
+          New-Item -ItemType Directory -Path $package -Force | Out-Null
+          Copy-Item -LiteralPath $exe -Destination $package
+          foreach ($name in @('Fido.ps1','FIDO-LICENSE.txt')) { Copy-Item -LiteralPath (Join-Path 'WindowsISODownloader' $name) -Destination $package }
+          Copy-Item -LiteralPath 'WindowsISODownloader/Assets/Fonts/OFL.txt' -Destination (Join-Path $package 'INTER-OFL.txt')
+          $compat = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-${{ matrix.arch }}-IMZALI.zip'
+          Compress-Archive -Path (Join-Path $package '*') -DestinationPath $compat -Force
+          python Scripts/test_single_exe.py --clean $zip --compat $compat
+          if ($LASTEXITCODE -ne 0) { throw 'Package structure/EXE comparison failed.' }
 
-      - name: Upload downloadable build
+      - name: Upload downloadable builds
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Windows-ISO-Downloader-win-${{ matrix.arch }}
-          path: ${{ runner.temp }}/Windows-ISO-Downloader-win-${{ matrix.arch }}.zip
+          path: |
+            ${{ runner.temp }}/Windows-ISO-Downloader-win-${{ matrix.arch }}.zip
+            ${{ runner.temp }}/Windows-ISO-Downloader-win-${{ matrix.arch }}-IMZALI.zip
           if-no-files-found: error
 
   release:
@@ -189,13 +194,15 @@ jobs:
           }
           $x64 = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-x64.zip'
           $arm64 = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-arm64.zip'
+          $legacyX64 = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-x64-IMZALI.zip'
+          $legacyArm64 = Join-Path $env:RUNNER_TEMP 'Windows-ISO-Downloader-win-arm64-IMZALI.zip'
           $source = Join-Path $env:RUNNER_TEMP "Windows-ISO-Downloader-V$version-Kaynak.zip"
           git archive --format=zip "--output=$source" HEAD
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $source)) { throw 'Source archive failed.' }
           $sums = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
-          $lines = @($x64,$arm64,$source) | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_) }
+          $lines = @($x64,$arm64,$legacyX64,$legacyArm64,$source) | ForEach-Object { (Get-FileHash -LiteralPath $_ -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($_) }
           [IO.File]::WriteAllLines($sums,$lines,[Text.UTF8Encoding]::new($false))
-          $releaseArgs = @('release','create',$tag,$x64,$arm64,$source,$sums,'-R',$env:GITHUB_REPOSITORY,'--title',"Windows ISO Downloader $tag Final",'--target',$env:GITHUB_SHA,'--draft')
+          $releaseArgs = @('release','create',$tag,$x64,$arm64,$legacyX64,$legacyArm64,$source,$sums,'-R',$env:GITHUB_REPOSITORY,'--title',"Windows ISO Downloader $tag Final",'--target',$env:GITHUB_SHA,'--draft')
           $releaseNote = "SURUM-$version.md"
           if (Test-Path -LiteralPath $releaseNote -PathType Leaf) { $releaseArgs += @('--notes-file',$releaseNote) }
           else { $releaseArgs += '--generate-notes' }
