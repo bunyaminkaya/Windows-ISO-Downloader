@@ -12,6 +12,7 @@ namespace WindowsISODownloader;
 internal sealed record UpdatePackageSpec(string Tag, string Architecture, string AssetName, long Size, string Sha256, string? Signature)
 {
     internal Version Version => UpdateMetadata.ParseTag(Tag);
+    internal bool SingleExe => Version >= new Version(3,6,16) && !AssetName.EndsWith("-IMZALI.zip",StringComparison.OrdinalIgnoreCase);
     internal void Validate(Version current, string architecture)
     {
         if (Version <= current || Architecture != architecture ||
@@ -79,16 +80,17 @@ internal static class UpdatePackage
         // the complete hash/signature check AND bounded extraction.
         using var archiveLock=File.OpenRead(zip);
         VerifyArchive(zip,spec,key);
-        Extract(zip,destination);
-        return Files.ToDictionary(name=>name,name=>HashFile(Path.Combine(destination,name)),StringComparer.Ordinal);
+        Extract(zip,destination,spec.SingleExe);
+        return (spec.SingleExe ? new[]{ExeName} : Files).ToDictionary(name=>name,name=>HashFile(Path.Combine(destination,name)),StringComparer.Ordinal);
     }
-    internal static void Extract(string zip, string destination)
+    internal static void Extract(string zip, string destination, bool singleExe=false)
     {
         Directory.CreateDirectory(destination);
         using var archive = ZipFile.OpenRead(zip);
         if (archive.Entries.Count > 1000) throw new IOException("Too many update archive entries.");
+        if (singleExe && archive.Entries.Count(x=>!string.IsNullOrEmpty(x.Name))!=1) throw new IOException("Single EXE package contains unexpected files.");
         string? prefix = null;
-        foreach (var name in Files)
+        foreach (var name in (singleExe ? new[]{ExeName} : Files))
         {
             // Extract only from a single common folder and only into fixed local filenames.
             // Do not use ExtractToDirectory or an archive path as a destination.

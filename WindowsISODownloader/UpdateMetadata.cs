@@ -9,10 +9,10 @@ internal static class UpdateMetadata
     {
         if (architecture is not ("x64" or "arm64")) throw new ArgumentException("Unsupported update architecture.");
         return new[] {
-            "Windows-ISO-Downloader-win-"+architecture+"-IMZALI.zip",
-            "Windows-ISO-Downloader-V"+version.ToString(3)+"-Windows-"+architecture+"-IMZALI.zip",
             "Windows-ISO-Downloader-win-"+architecture+".zip",
-            "Windows-ISO-Downloader-V"+version.ToString(3)+"-Windows-"+architecture+".zip"
+            "Windows-ISO-Downloader-V"+version.ToString(3)+"-Windows-"+architecture+".zip",
+            "Windows-ISO-Downloader-win-"+architecture+"-IMZALI.zip",
+            "Windows-ISO-Downloader-V"+version.ToString(3)+"-Windows-"+architecture+"-IMZALI.zip"
         };
     }
     internal static Version ParseTag(string tag)

@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
-    <Version>3.6.15</Version>
+    <Version>3.6.16</Version>
     <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">8.0.34</RuntimeFrameworkVersion>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
@@ -27,5 +27,7 @@
     <Resource Include="Assets\Fonts\Inter_700Bold.ttf" />
     <Resource Include="Assets\Fonts\Inter_700Bold_Italic.ttf" />
     <Resource Include="Assets\Fonts\OFL.txt" />
+    <EmbeddedResource Include="Assets\Fonts\OFL.txt" LogicalName="WindowsISODownloader.INTER-OFL.txt" />
+    <EmbeddedResource Include="FIDO-LICENSE.txt" LogicalName="WindowsISODownloader.FIDO-LICENSE.txt" />
   <Resource Include="Assets\SiteLogo-light.png" /><EmbeddedResource Include="UpdateTrust.json" LogicalName="WindowsISODownloader.UpdateTrust.json" /><EmbeddedResource Include="Fido.ps1" LogicalName="WindowsISODownloader.Fido.ps1" /><EmbeddedResource Include="Office-Kur.template.ps1" LogicalName="WindowsISODownloader.Office-Kur.template.ps1" /><Using Remove="System.Windows.Forms" /><Using Remove="System.Drawing" /></ItemGroup>
 </Project>

@@ -564,8 +564,7 @@ public partial class MainWindow : Window
 
     private static async Task<Uri> ResolveUrlAsync(string product, int editionId, string arch, string language, CancellationToken token, string release = "Latest")
     {
-        var script = Path.Combine(AppContext.BaseDirectory, "Fido.ps1");
-        if (!File.Exists(script)) throw new FileNotFoundException(App.T("Text_89528da3a485"));
+        var script = RuntimeInfo.GetFidoPath();
         using var scriptLock = new FileStream(script, FileMode.Open, FileAccess.Read, FileShare.Read);
         RuntimeInfo.VerifyFido(script);
         var start = new ProcessStartInfo("powershell.exe")

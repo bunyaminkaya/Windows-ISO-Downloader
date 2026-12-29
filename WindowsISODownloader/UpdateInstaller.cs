@@ -237,7 +237,7 @@ internal static class UpdateInstaller
             throw new IOException("Startup version does not match update plan.");
         string current=CurrentExe();
         // The Fido source accompanying the new version must match its signed/embedded copy.
-        RuntimeInfo.VerifyFido(Path.Combine(Path.GetDirectoryName(current)!,"Fido.ps1"));
+        RuntimeInfo.VerifyFido(RuntimeInfo.GetFidoPath());
         string proof=token+":"+Environment.ProcessId;
         UpdateTransaction.WriteNew(Marker(stage,"app-ready"),proof);
         var timer=Stopwatch.StartNew();
@@ -251,7 +251,13 @@ internal static class UpdateInstaller
                 {
                     for(int i=0;i<30;i++)
                     {
-                        try { File.Delete(Path.Combine(stage,WorkerName)); return; } catch(IOException) {} catch(UnauthorizedAccessException) {}
+                        try
+                        {
+                            File.Delete(Path.Combine(stage,WorkerName));
+                            LegacyPackageCleanup.ArchiveKnownFiles(Path.GetDirectoryName(current)!,stage);
+                            return;
+                        }
+                        catch(IOException) {} catch(UnauthorizedAccessException) {}
                         await Task.Delay(500);
                     }
                 });

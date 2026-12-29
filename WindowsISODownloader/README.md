@@ -53,7 +53,7 @@ Kaynaklar: [ODT yapılandırması](https://learn.microsoft.com/en-us/microsoft-3
 Ürün, sürüm, mimari ve dil seçerek desteklenen Microsoft dosyalarını indiren Windows WPF uygulaması. Türkçe/English arayüz; Açık/Koyu/Sistem teması; ekran ve DPI uyumu.
 
 ## Çalıştırma
-Bilgisayarınıza uygun Windows x64 veya ARM64 dağıtım ZIP dosyasının tamamını çıkarın. Windows ISO Downloader.exe, Fido.ps1 ve FIDO-LICENSE.txt aynı klasörde kalmalıdır. Fido değiştirilirse bütünlük kontrolü bağlantı çözümlemesini durdurur; özgün paketi yeniden çıkarın. Kendine yeterli EXE için kullanıcıya .NET SDK kurulumu gerekmez.
+Bilgisayarınıza uygun normal Windows x64 veya ARM64 ZIP içinden yalnız Windows ISO Downloader.exe dosyasını çıkarın. Fido ve lisanslar EXE içinde gömülüdür. Fido, %LOCALAPPDATA%/WID/Runtime/<sürüm>/<hash> altına çıkarılır ve her çalıştırmada doğrulanır. Kendine yeterli EXE için kullanıcıya .NET SDK kurulumu gerekmez.
 
 ## Kaynaktan derleme
 Windows üzerinde .NET 8 SDK (son sürüm 8.0.428; .NET 8 desteği sona ermiştir) ile `dotnet publish WindowsISODownloader.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true` çalıştırılabilir. Kurulum.cmd kaynakları kısa yerel yola kopyalayarak derler. Repair.cmd SDK sağlık kontrolünü de çalıştırır; temel dosyaları eksik, boş veya MSBuild sorgusu başarısız olan yerel SDK yeniden kurulur. Sağlıklı SDK kod derleme hatası yüzünden silinmez. Derleme hatasında kurulum günlüğünü inceleyin; betik kod hatalarını SDK yeniden indirerek örtmez.
@@ -64,7 +64,7 @@ Depo kökünden `dotnet run --project Tests/CatalogTests.csproj -c Release` ve `
 ## Güvenlik ve sınırlar
 İndirme yönlendirmeleri her adımdan önce kaynak türüne göre doğrulanır. Başlık sorgusu 45 saniye, veri bekleme 120 saniye, Fido çözümleme 3 dakika ile sınırlıdır; toplam büyük dosya indirme süresi sınırlanmaz. Yayıncı Edge/PowerToys SHA256 verisi sunduğunda içerik karşılaştırılır; ISO'ların hepsi için doğrulanmış beklenen hash sağlanmaz. ODT ve setup.exe çalıştırılmadan önce Windows Authenticode kontrolü geçerli Microsoft Corporation imzası ister. Ağ/paylaşım disklerinin boş alanı DriveInfo ile tahmin edilmez; gerçek yazma hataları kullanıcıya bildirilir.
 
-Fido Pete Batard tarafından geliştirilen ayrı GPL-3.0-or-later bileşenidir. Değiştirilmiş tam betik ve FIDO-LICENSE.txt dağıtılır; uygulama Microsoft ürünü değildir. Uygulamanın kendi kaynak kodu için henüz ayrı kullanım lisansı seçilmemiştir; Fido lisansı otomatik olarak tüm uygulamaya atanmış değildir.
+Fido Pete Batard tarafından geliştirilen ayrı GPL-3.0-or-later bileşenidir. Değiştirilmiş tam betik ve FIDO-LICENSE.txt kaynak kodu dağıtımında, lisanslar Hakkında içinde sunulur; uygulama Microsoft ürünü değildir. Uygulamanın kendi kaynak kodu için henüz ayrı kullanım lisansı seçilmemiştir; Fido lisansı otomatik olarak tüm uygulamaya atanmış değildir.
 
 Gerçek Windows WPF açılışı, Authenticode çalışması ve bütün ürünlerde tam indirme testi bu Linux ortamında yapılamadı. SURUM-3.6.4.md ve DOGRULAMA-RAPORU.md ayrıntıları içerir.
 

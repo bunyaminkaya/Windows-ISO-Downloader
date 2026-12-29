@@ -54,7 +54,7 @@ public partial class MainWindow
         }catch(OperationCanceledException){Emit(new{success=false,error="Canceled; resumable partial files retained."},json);return 2;}catch(Exception ex){Emit(new{success=false,error=ex.Message},json);return 1;}finally{Console.CancelKeyPress-=handler;}
     }
     private static async Task<string[]> QueryFidoReleasesAsync(string product,CancellationToken token) {
-        string script=Path.Combine(AppContext.BaseDirectory,"Fido.ps1");using var fileLock=File.OpenRead(script);RuntimeInfo.VerifyFido(script);
+        string script=RuntimeInfo.GetFidoPath();using var fileLock=File.OpenRead(script);RuntimeInfo.VerifyFido(script);
         var start=new System.Diagnostics.ProcessStartInfo("powershell.exe"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
         foreach(var arg in new[]{"-NoProfile","-ExecutionPolicy","Bypass","-File",script,"-Win",product=="Windows 11"?"11":"10","-Rel","List"})start.ArgumentList.Add(arg);
         using var process=System.Diagnostics.Process.Start(start)!;var output=process.StandardOutput.ReadToEndAsync();var error=process.StandardError.ReadToEndAsync();using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);timeout.CancelAfter(TimeSpan.FromSeconds(30));

@@ -27,7 +27,7 @@ function Get-BuildSourceFiles([string]$SourceRoot) {
         'DownloadManagerWindow.xaml', 'DownloadManagerWindow.xaml.cs',
         'SettingsWindow.xaml', 'SettingsWindow.xaml.cs', 'MainWindow.Settings.cs',
         'SystemToolsWindow.xaml', 'SystemToolsWindow.xaml.cs', 'WindowsToolProcess.cs', 'IsoMetadata.cs',
-        'SystemCompatibility.cs', 'ParallelRangeDownload.cs', 'UpdateInstaller.cs', 'UpdateTransaction.cs', 'UpdatePackage.cs', 'UpdateTrust.json', 'Strings.resx', 'Strings.en.resx',
+        'SystemCompatibility.cs', 'ParallelRangeDownload.cs', 'UpdateInstaller.cs', 'UpdateTransaction.cs', 'UpdatePackage.cs', 'UpdateTrust.json', 'LegacyPackageCleanup.cs', 'Strings.resx', 'Strings.en.resx',
         'Fido.ps1', 'FIDO-LICENSE.txt', 'Office-Kur.template.ps1')
     foreach ($node in $definition.SelectNodes('/Project/PropertyGroup/ApplicationManifest | /Project/PropertyGroup/ApplicationIcon | /Project/ItemGroup/Resource[@Include] | /Project/ItemGroup/EmbeddedResource[@Include]')) {
         $relative = if ($node.HasAttribute('Include')) { $node.GetAttribute('Include') } else { $node.InnerText }
@@ -140,9 +140,6 @@ try {
     if (-not $ok) { throw "Derleme basarisiz. Ayrintilar: $Log" }
     New-Item -ItemType Directory -Path $AppDir -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $TempPublish 'Windows ISO Downloader.exe') -Destination (Join-Path $AppDir 'Windows ISO Downloader.exe') -Force
-    foreach ($name in @('Fido.ps1', 'FIDO-LICENSE.txt')) { Copy-Item -LiteralPath (Join-Path $Root $name) -Destination (Join-Path $AppDir $name) -Force }
-    Copy-Item -LiteralPath (Join-Path $Root 'Assets\Fonts\OFL.txt') -Destination (Join-Path $AppDir 'INTER-OFL.txt') -Force
-    [IO.File]::WriteAllText((Join-Path $AppDir 'wid.cmd'), "@echo off`r`n`"%~dp0Windows ISO Downloader.exe`" %*`r`nexit /b %errorlevel%`r`n", [Text.Encoding]::ASCII)
     try {
         $desktop = [Environment]::GetFolderPath('DesktopDirectory')
         if ($desktop -and (Test-Path -LiteralPath $desktop)) {

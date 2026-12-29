@@ -92,6 +92,7 @@
               <TextBlock x:Name="DriverBackupDescription" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource ProgramDescription}" Text="Windows sürücülerini klasör ya da ZIP olarak yedekler ve geri yükler."/>
             </Grid>
           </Border>
+          <Button x:Name="LicensesButton" Content="Lisanslar ve kaynak kod" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="12,7" Click="LicensesButton_Click"/>
           <TextBlock x:Name="AboutNoticeText" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Text="Bu uygulama Microsoft ile bağlantılı değildir. LTSC değerlendirme dosyaları süreli kullanıma yöneliktir. Office kurulumu için geçerli lisans gerekir."/>
         </StackPanel>
       </ScrollViewer>

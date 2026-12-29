@@ -21,7 +21,11 @@ internal sealed class UpdateTransaction
         if (Directory.Exists(backup)) throw new IOException("Update backup already exists.");
         Directory.CreateDirectory(backup);
         var files = new List<UpdateFileSnapshot>();
-        foreach (string name in UpdatePackage.Files)
+        var names = verifiedHashes?.Count==1 && verifiedHashes.ContainsKey(UpdatePackage.ExeName)
+            ? new[]{UpdatePackage.ExeName} : UpdatePackage.Files;
+        if (verifiedHashes!=null && (verifiedHashes.Count!=names.Length || names.Any(n=>!verifiedHashes.ContainsKey(n))))
+            throw new IOException("Unexpected update file set.");
+        foreach (string name in names)
         {
             string target=Path.Combine(root,name), source=Path.Combine(payload,name);
             RequireRegularFile(source);

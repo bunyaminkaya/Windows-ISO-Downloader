@@ -58,7 +58,7 @@
     <value>↗  Siteyi ziyaret et</value>
   </data>
   <data name="Text_19b2dd70dce6" xml:space="preserve">
-    <value>Fido.ps1 değiştirilmiş. Özgün uygulama paketinin tamamını yeniden çıkarın.</value>
+    <value>Gömülü Fido önbelleği doğrulanamadı. Programı kapatıp WID/Runtime önbelleğini kontrol edin.</value>
   </data>
   <data name="Text_1a24cc9dedd3" xml:space="preserve">
     <value>Güncel sürümü kullanıyorsunuz.</value>
@@ -322,7 +322,7 @@
     <value>Dosyayı indir</value>
   </data>
   <data name="Text_9e2483cc592f" xml:space="preserve">
-    <value>Bu uygulama Microsoft ile bağlantılı değildir. LTSC değerlendirme dosyaları süreli kullanıma yöneliktir. Office kurulumu için geçerli lisans gerekir. ISO bağlantı çözümlemesi Pete Batard tarafından geliştirilen Fido (GPL-3.0-or-later) bileşenini kullanır. Kaynak kodu ve FIDO-LICENSE.txt paketle birlikte sunulur.</value>
+    <value>Bu uygulama Microsoft ile bağlantılı değildir. LTSC değerlendirme dosyaları süreli kullanıma yöneliktir. Office kurulumu için geçerli lisans gerekir. ISO bağlantı çözümlemesi Pete Batard tarafından geliştirilen Fido (GPL-3.0-or-later) bileşenini kullanır. Lisanslar uygulamanın Hakkında bölümünde, kaynak kodu GitHub yayınında sunulur.</value>
   </data>
   <data name="Text_9f147df4c4b5" xml:space="preserve">
     <value>Microsoft dijital imzası doğrulanamadı; dosya çalıştırılmadı.</value>

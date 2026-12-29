@@ -58,7 +58,7 @@
     <value>↗  Visit website</value>
   </data>
   <data name="Text_19b2dd70dce6" xml:space="preserve">
-    <value>Fido.ps1 has changed. Extract the complete original application package again.</value>
+    <value>The embedded Fido cache failed verification. Close the app and check the WID/Runtime cache.</value>
   </data>
   <data name="Text_1a24cc9dedd3" xml:space="preserve">
     <value>You are using the latest release.</value>
@@ -322,7 +322,7 @@
     <value>Download file</value>
   </data>
   <data name="Text_9e2483cc592f" xml:space="preserve">
-    <value>This app is not affiliated with Microsoft. LTSC evaluation files are time limited. A valid license is required to install Office. ISO link resolution uses Fido by Pete Batard (GPL-3.0-or-later). Source and FIDO-LICENSE.txt are provided with the package.</value>
+    <value>This app is not affiliated with Microsoft. LTSC evaluation files are time limited. A valid license is required to install Office. ISO link resolution uses Fido by Pete Batard (GPL-3.0-or-later). Licenses are provided under About; source code is available with the GitHub release.</value>
   </data>
   <data name="Text_9f147df4c4b5" xml:space="preserve">
     <value>The Microsoft digital signature could not be verified; the file was not executed.</value>
