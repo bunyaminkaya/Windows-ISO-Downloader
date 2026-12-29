@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using ChevronPath = System.Windows.Shapes.Path;
 using System.Windows.Media;
 using WindowsISODownloader;
 
@@ -13,7 +15,6 @@ internal static class Program
         // window, downloading ISOs, or relying on the CI monitor's resolution.
         var app = new App();
         app.InitializeComponent();
-        app.Resources["BannerBrush"] = new SolidColorBrush(Colors.DimGray);
         var window = (MainWindow)Activator.CreateInstance(typeof(MainWindow),
             BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { false }, null)!;
         T Find<T>(string name) where T : FrameworkElement => (T)window.FindName(name);
@@ -26,8 +27,14 @@ internal static class Program
         var hash = Find<TextBox>("HashValue");
         var expected = Find<TextBox>("ExpectedHash");
         var compare = Find<Button>("HashCompareButton");
-        var banner = Find<Border>("SiteBanner");
-        var footer = Find<Grid>("FooterGrid");
+        var shell = Find<Grid>("MainShell");
+        var statusBar = Find<Border>("DeveloperStatusBar");
+        var developerText = Find<TextBlock>("DeveloperStatusText");
+        var siteText = Find<TextBlock>("DeveloperSiteText");
+        var siteLink = (System.Windows.Documents.Hyperlink)window.FindName("DeveloperSiteLink");
+        var aboutButton = Find<Button>("AboutButton");
+        var headerActions = Find<UniformGrid>("HeaderActions");
+        var settingsButton = Find<Button>("SettingsButton");
         Find<TextBlock>("SubtitleText").Text = "Ürün, sürüm, mimari ve dili seçerek indirin.";
         Find<TextBlock>("DetailsText").Text = "6371 MB / 8289 MB  •  37,8 MB/s  •  Kalan: 00:00:50";
         Find<TextBlock>("HashHint").Text = "SHA-256: hesaplanan değer; güvenilir kaynaktaki değerle karşılaştırın.";
@@ -37,10 +44,44 @@ internal static class Program
         // virtual 125%, 150%, 200% DPI resolutions.
         window.Content = null;
 
-        Rect Bounds(FrameworkElement e) => e.TransformToAncestor(viewport)
+        Rect Bounds(FrameworkElement e) => e.TransformToAncestor(shell)
             .TransformBounds(new Rect(new Point(0, 0), e.RenderSize));
         void Ensure(bool condition, string detail) { if (!condition) throw new InvalidOperationException(detail); }
 
+        IEnumerable<T> Visuals<T>(DependencyObject root) where T : DependencyObject
+        {
+            if (root is T match) yield return match;
+            for (int i=0; i<VisualTreeHelper.GetChildrenCount(root); i++)
+                foreach (var child in Visuals<T>(VisualTreeHelper.GetChild(root,i))) yield return child;
+        }
+        void CheckSurface(Control control, string surfaceName, string presenterName)
+        {
+            if (control.ActualWidth <= 0 || control.ActualHeight <= 0 || control.Visibility != Visibility.Visible) return;
+            control.ApplyTemplate();
+            var surface=(Border)control.Template.FindName(surfaceName,control);
+            var presenter=(ContentPresenter)control.Template.FindName(presenterName,control);
+            var r=surface.TransformToAncestor(control).TransformBounds(new Rect(new Point(),surface.RenderSize));
+            Ensure(r.Width>0 && r.Height>0 && r.Left>=-1.5 && r.Top>=-1.5 && r.Right<=control.ActualWidth+1.5 && r.Bottom<=control.ActualHeight+1.5,
+                "Clipped button/tab border: "+control.Name+" "+r);
+            Ensure(presenter.ActualWidth+1.5>=presenter.DesiredSize.Width && presenter.ActualHeight+1.5>=presenter.DesiredSize.Height,
+                "Clipped button/tab content: "+control.Name);
+        }
+        void CheckButtons(DependencyObject root)
+        {
+            foreach(var b in Visuals<Button>(root)) CheckSurface(b,"ButtonSurface","ButtonContent");
+        }
+        void CheckTabs(TabControl tabs)
+        {
+            tabs.ApplyTemplate();
+            var panel=(WrapPanel)tabs.Template.FindName("HeaderPanel",tabs);
+            foreach(var tab in tabs.Items.OfType<TabItem>())
+            {
+                CheckSurface(tab,"TabSurface","TabHeaderContent");
+                var r=tab.TransformToAncestor(panel).TransformBounds(new Rect(new Point(),tab.RenderSize));
+                Ensure(r.Left>=-1.5 && r.Right<=panel.ActualWidth+1.5 && r.Top>=-1.5 && r.Bottom<=panel.ActualHeight+1.5,
+                    "Tab outside its measured wrap panel: "+tab.Header);
+            }
+        }
         int count = 0;
         foreach (bool completed in new[] { false, true })
         {
@@ -53,12 +94,13 @@ internal static class Program
                 // Width and height vary repeatedly in both directions, with
                 // and without the completed-download result panel.
                 var size = new Size(width, height);
-                viewport.Measure(size);
-                viewport.Arrange(new Rect(new Point(0, 0), size));
-                viewport.UpdateLayout();
+                shell.Measure(size);
+                shell.Arrange(new Rect(new Point(0, 0), size));
+                shell.UpdateLayout();
+                CheckButtons(shell);
                 var matrix = ((UIElement)viewport.Child).RenderTransform.Value;
                 Ensure(matrix.M11 > 0 && Math.Abs(matrix.M11 - matrix.M22) < 1e-6, "Nonuniform scaling");
-                var elements = new List<FrameworkElement> { header, selection, product, version, banner, footer };
+                var elements = new List<FrameworkElement> { header, selection, product, version, statusBar, developerText, siteText, headerActions, settingsButton, aboutButton };
                 if (completed) elements.AddRange(new FrameworkElement[] { result, hash, expected, compare });
                 foreach (var el in elements)
                 {
@@ -68,10 +110,26 @@ internal static class Program
                            $"Clipping at {width}x{height}: {el.Name} {r}");
                     count++;
                 }
-                var b = Bounds(banner);
-                var f = Bounds(footer);
-                Ensure(f.Top >= b.Bottom - 1.5 && f.Top - b.Bottom <= 20 * matrix.M11 + 2,
-                    "Footer has an elastic gap or overlaps the banner");
+                var settingsBounds = Bounds(settingsButton);
+                var aboutBounds = Bounds(aboutButton);
+                Ensure(Math.Abs(settingsBounds.Top-aboutBounds.Top)<=1.5 &&
+                       Math.Abs(settingsBounds.Width-aboutBounds.Width)<=1.5 &&
+                       Math.Abs(settingsBounds.Height-aboutBounds.Height)<=1.5 &&
+                       aboutBounds.Left>=settingsBounds.Right-1.5,
+                       "Settings and About header buttons must be equal and adjacent");
+                var footerBounds = Bounds(statusBar);
+                var devBounds = Bounds(developerText);
+                var webBounds = Bounds(siteText);
+                Ensure(Math.Abs(footerBounds.Left)<=1.5 && Math.Abs(footerBounds.Right-width)<=1.5 &&
+                       Math.Abs(footerBounds.Bottom-height)<=1.5 && Math.Abs(Bounds(viewport).Bottom-footerBounds.Top)<=1.5,
+                       "Developer status bar must fill the bottom edge independently of scaling");
+                Ensure(footerBounds.Height>=33 && developerText.FontSize==13 &&
+                       devBounds.Right<=webBounds.Left+1.5 && devBounds.Top>=footerBounds.Top &&
+                       webBounds.Bottom<=footerBounds.Bottom, "Footer text or native font clipped");
+                Ensure(Bounds(completed ? result : Find<WrapPanel>("DownloadActions")).Bottom<=footerBounds.Top+1.5,
+                       "Main content overlaps fixed footer");
+                Ensure(window.FindName("SiteBanner")==null && siteLink.NavigateUri.AbsoluteUri=="https://bunyaminkaya.com/",
+                       "Removed banner or missing website link");
                 Ensure(Math.Abs(Bounds(product).Left - Bounds(version).Left) <= 1.5, "Selection controls misaligned");
                 if (completed)
                 {
@@ -82,6 +140,222 @@ internal static class Program
             }
         }
         Console.WriteLine($"PASS: {count} actual WPF element-bounds checks across resized client areas.");
+        // Instantiate the real new manager XAML without networking or writes.
+        var assembly = typeof(MainWindow).Assembly;
+        var historyType = assembly.GetType("WindowsISODownloader.DownloadHistory", true)!;
+        var store = Activator.CreateInstance(historyType, BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new object?[] { System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wid-viewport-" + Guid.NewGuid() + ".json") }, null)!;
+        using var client = new System.Net.Http.HttpClient();
+        var manager = (Window)Activator.CreateInstance(typeof(DownloadManagerWindow), BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new[] { (object)window, client, store }, null)!;
+        var managerRoot = (FrameworkElement)manager.Content;
+        var tabs = (TabControl)manager.FindName("ManagerTabs");
+        var queueTab = (TabItem)manager.FindName("QueueTab");
+        var historyTab = (TabItem)manager.FindName("HistoryTab");
+        var limit = (ComboBox)manager.FindName("Limit");
+        manager.Content = null;
+        foreach (var size in new[] { new Size(530, 420), new Size(820, 620), new Size(1280, 800) })
+        {
+            managerRoot.Measure(size); managerRoot.Arrange(new Rect(new Point(), size)); managerRoot.UpdateLayout();
+            CheckTabs(tabs); CheckButtons(managerRoot);
+            Ensure(managerRoot.ActualWidth <= size.Width && managerRoot.ActualHeight <= size.Height, "Manager layout exceeds client area");
+        }
+        // Verify the actual embedded font resolves to the packaged Inter family,
+        // not a fallback system font, and supports Turkish letters.
+        var inter = (FontFamily)app.Resources["AppFont"];
+        var regular = new Typeface(inter, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+        Ensure(regular.TryGetGlyphTypeface(out var glyph), "Embedded Inter typeface could not be opened");
+        Ensure(glyph.FamilyNames.Values.Any(n => n.Equals("Inter", StringComparison.OrdinalIgnoreCase)), "Inter resolved to a fallback family");
+        Ensure(glyph.FontUri.ToString().Contains("Assets/Fonts/Inter_", StringComparison.OrdinalIgnoreCase), "Inter is not loaded from the packaged font resources");
+        Ensure("ÇĞİÖŞÜçğıöşü".All(c => glyph.CharacterToGlyphMap.ContainsKey(c)), "Inter is missing a Turkish glyph");
+
+        limit.ApplyTemplate();
+        var toggle = (ToggleButton)limit.Template.FindName("Toggle", limit);
+        toggle.ApplyTemplate();
+        var valueText = (TextBlock)toggle.Template.FindName("SelectedValueText", toggle);
+        var chevron = (ChevronPath)toggle.Template.FindName("DropDownChevron", toggle);
+        Ensure(valueText.FontSize == 14 && valueText.FontFamily.Source == inter.Source, "Speed menu does not match the Inter 14 DIP toolbar");
+        Ensure(chevron.Data != null && product.FontSize == 20, "Shared vector arrow or main menu dimensions missing");
+        
+        // Exercise the two tab states in both palettes without writing user theme settings.
+        var themeProperty = typeof(App).GetProperty("ThemeMode", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var applyTheme = typeof(App).GetMethod("ApplyTheme", BindingFlags.Static | BindingFlags.NonPublic)!;
+        foreach (var theme in new[] { "Dark", "Light" })
+        {
+            themeProperty.GetSetMethod(true)!.Invoke(null, new object[] { theme });
+            applyTheme.Invoke(null, null);
+            shell.Measure(new Size(1280,655)); shell.Arrange(new Rect(new Point(),new Size(1280,655))); shell.UpdateLayout();
+            Ensure(statusBar.Background is SolidColorBrush footerBrush &&
+                   footerBrush.Color==((SolidColorBrush)app.Resources["BgBrush"]).Color &&
+                   statusBar.BorderThickness == new Thickness(0),
+                   "Status bar must seamlessly match the window and have no divider in " + theme);
+            Ensure(developerText.Foreground is SolidColorBrush devBrush &&
+                   devBrush.Color==((SolidColorBrush)app.Resources["MutedBrush"]).Color &&
+                   siteLink.Foreground is SolidColorBrush siteBrush && siteBrush.Color==devBrush.Color,
+                   "Status bar text did not follow " + theme);
+            for (int selected = 0; selected < 2; selected++)
+            {
+                tabs.SelectedIndex = selected;
+                managerRoot.Measure(new Size(820, 620));
+                managerRoot.Arrange(new Rect(new Point(), new Size(820, 620)));
+                managerRoot.UpdateLayout();
+                CheckTabs(tabs); CheckButtons(managerRoot);
+                foreach (var tab in new[] { queueTab, historyTab })
+                {
+                    tab.ApplyTemplate();
+                    var surface = (Border)tab.Template.FindName("TabSurface", tab);
+                    var expectedBrush = (SolidColorBrush)app.Resources[tab.IsSelected ? "SelectedBrush" : "Panel2Brush"];
+                    Ensure(surface.Background is SolidColorBrush brush && brush.Color == expectedBrush.Color,
+                        "Tab surface did not follow " + theme + " palette");
+                }
+                Ensure(queueTab.IsSelected == (selected == 0) && historyTab.IsSelected == (selected == 1), "Tab selection failed");
+            }
+        }
+        // Use fixture data only; never query or change the runner's actual hardware.
+        var hardwareType = assembly.GetType("WindowsISODownloader.HardwareSnapshot",true)!;
+        var sample = Activator.CreateInstance(hardwareType,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,null,
+            new object?[]{"Fixture CPU",4,2800,64,2L*1024*1024*1024,true,256_000_000_000L,30_000_000_000L,true,"1.2",true,"unknown","UEFI"},null)!;
+        var langProperty = typeof(App).GetProperty("Language",BindingFlags.Static|BindingFlags.NonPublic)!;
+        var initialLanguage = langProperty.GetValue(null);
+        foreach (var language in new[] { "tr", "en" })
+        {
+            langProperty.GetSetMethod(true)!.Invoke(null,new object[]{language});
+            var preferences = (Window)Activator.CreateInstance(typeof(SettingsWindow),BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{window},null)!;
+            Ensure(preferences.FontFamily.Source==inter.Source,"Settings font mismatch");
+            Ensure(preferences.Width==610 && preferences.Height==680,"Settings initial dimensions must reserve space for update status");
+            var preferenceRoot=(FrameworkElement)preferences.Content;
+            var uiLanguage=(ComboBox)preferences.FindName("UiLanguageCombo");
+            var themeOptions = new[] { (RadioButton)preferences.FindName("LightTheme"), (RadioButton)preferences.FindName("DarkTheme"), (RadioButton)preferences.FindName("SystemTheme") };
+            Ensure(uiLanguage.SelectedIndex==(language=="en"?1:0) && themeOptions.Count(r=>r.IsChecked==true)==1,"Settings initialization");
+            var settingsScroll=(ScrollViewer)preferences.FindName("SettingsScroll");
+            var settingsScrollContent=(StackPanel)preferences.FindName("SettingsScrollContent");
+            var updateTitle=(TextBlock)preferences.FindName("UpdateTitle");
+            var statusCard=(Border)preferences.FindName("UpdateStatusCard");
+            typeof(SettingsWindow).GetMethod("RefreshState",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(preferences,new object[]{"Update test","v9.9.9",true,false});
+            Ensure(!((Button)preferences.FindName("UpdateButton")).IsEnabled &&
+                !uiLanguage.IsEnabled && ((TextBlock)preferences.FindName("UpdateStatus")).Text=="v9.9.9" &&
+                updateTitle.Text=="Update test" && statusCard.Visibility==Visibility.Visible,"Settings update/download state");
+            typeof(SettingsWindow).GetMethod("RefreshState",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(preferences,new object[]{"Update test","",false,true});
+            typeof(SettingsWindow).GetMethod("RefreshUpdateProgress",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(preferences,new object?[]{42,true,true});
+            Ensure(((ProgressBar)preferences.FindName("UpdateProgressBar")).Value==42 &&
+                ((Button)preferences.FindName("CancelUpdateButton")).Visibility==Visibility.Visible &&
+                !((Button)preferences.FindName("ManagedDownloadsButton")).IsEnabled,"Update progress and operation guard");
+            typeof(SettingsWindow).GetMethod("RefreshUpdateProgress",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(preferences,new object?[]{null,false,false});
+            preferences.Content=null;
+            foreach (var theme in new[]{"Dark","Light"})
+            {
+                themeProperty.GetSetMethod(true)!.Invoke(null,new object[]{theme});
+                applyTheme.Invoke(null,null);
+                Ensure(themeOptions.Count(r=>r.IsChecked==true)==1 &&
+                    (string)themeOptions.Single(r=>r.IsChecked==true).Tag==theme, "Theme tile selection or live theme refresh");
+                foreach (var size in new[]{new Size(360,330),new Size(530,540),new Size(590,600),new Size(700,650)})
+                {
+                    preferenceRoot.Measure(size); preferenceRoot.Arrange(new Rect(new Point(),size)); preferenceRoot.UpdateLayout();
+                    // Scrollbar visibility may change during arrange; allow the
+                    // conditional gutter to settle before checking its margin.
+                    preferenceRoot.UpdateLayout();
+                    Ensure(Math.Abs(settingsScrollContent.Margin.Right-
+                        (settingsScroll.ComputedVerticalScrollBarVisibility==Visibility.Visible ? 18 : 0))<0.1,
+                        "Settings scrollbar spacing is not equal to the left gutter");
+                    CheckButtons(preferenceRoot);
+                    Ensure(preferenceRoot.ActualWidth<=size.Width && preferenceRoot.ActualHeight<=size.Height,"Settings bounds");
+                    foreach (var option in themeOptions)
+                    {
+                        option.ApplyTemplate();
+                        var mark=(ChevronPath)option.Template.FindName("SelectedMark",option);
+                        var surface=(Border)option.Template.FindName("OptionSurface",option);
+                        Ensure(mark.Visibility==(option.IsChecked==true?Visibility.Visible:Visibility.Collapsed),"Theme selection icon");
+                        var expectedFill=(SolidColorBrush)app.Resources[option.IsChecked==true?"SelectedBrush":"Panel2Brush"];
+                        Ensure(surface.Background is SolidColorBrush actualFill && actualFill.Color==expectedFill.Color,"Theme tile palette");
+                    }
+                    if(size.Width>=590 && size.Height>=600)
+                        Ensure(settingsScroll.ScrollableHeight<=1.5,"Regular settings viewport must not require scrolling");
+                }
+                // The normal update status is present on first opening if a check
+                // has already completed; do not test only the empty-status case.
+                var statusText=language=="tr"?"Güncel sürümü kullanıyorsunuz.":"You are using the latest version.";
+                typeof(SettingsWindow).GetMethod("RefreshState",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(preferences,
+                    new object[]{language=="tr"?"Güncellemeleri kontrol et":"Check for updates",statusText,false,true});
+                var openingSize=new Size(594,640); // nominal 610x680 minus window chrome
+                preferenceRoot.Measure(openingSize); preferenceRoot.Arrange(new Rect(new Point(),openingSize)); preferenceRoot.UpdateLayout();
+                preferenceRoot.UpdateLayout();
+                Ensure(statusCard.Visibility==Visibility.Visible && settingsScroll.ScrollableHeight<=1.5 &&
+                    settingsScroll.ComputedVerticalScrollBarVisibility!=Visibility.Visible && settingsScrollContent.Margin.Right==0,
+                    "Opening settings with the normal update status should not scroll");
+                var compactSize=new Size(360,330);
+                preferenceRoot.Measure(compactSize); preferenceRoot.Arrange(new Rect(new Point(),compactSize)); preferenceRoot.UpdateLayout();
+                Ensure(settingsScroll.ScrollableHeight>0 && settingsScroll.ComputedVerticalScrollBarVisibility==Visibility.Visible,
+                    "Settings must still scroll if the display or resized window is too small");
+                typeof(SettingsWindow).GetMethod("RefreshState",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(preferences,new object[]{"Update test","",false,true});
+            }
+            preferences.Close();
+            var tools = new SystemToolsWindow();
+            Ensure(tools.FontFamily.Source == inter.Source, "System tools font mismatch");
+            var toolsTabs = (TabControl)tools.FindName("ToolsTabs");
+            Ensure(toolsTabs.Items.Count==2,"Cancelled tools remain in UI");
+            var toolsRoot = (FrameworkElement)tools.Content;
+            var hardwareRows = (ItemsControl)tools.FindName("HardwareRows");
+            typeof(SystemToolsWindow).GetMethod("ShowCompatibilityResults",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(tools,new[]{sample});
+            Ensure(hardwareRows.Items.Count==8,"Missing hardware table rows");
+            tools.Content = null;
+            foreach (var theme in new[] { "Dark", "Light" })
+            {
+                themeProperty.GetSetMethod(true)!.Invoke(null, new object[] { theme });
+                applyTheme.Invoke(null, null);
+                foreach (var size in new[] { new Size(540,420), new Size(900,700), new Size(1280,800) })
+                for (int i=0; i<2; i++)
+                {
+                    toolsTabs.SelectedIndex=i;
+                    toolsRoot.Measure(size);
+                    toolsRoot.Arrange(new Rect(new Point(),size));
+                    toolsRoot.UpdateLayout();
+                    CheckTabs(toolsTabs); CheckButtons(toolsRoot);
+                    Ensure(toolsRoot.ActualWidth<=size.Width && toolsRoot.ActualHeight<=size.Height, "System tools bounds");
+                    if(i==1)
+                    {
+                        var paths = Visuals<ChevronPath>(hardwareRows).ToList();
+                        foreach(var status in new[]{"Pass","Fail","Review"})
+                        {
+                            var expectedBrush = (SolidColorBrush)app.Resources["Check"+status+"Brush"];
+                            Ensure(paths.Any(p => p.Stroke is SolidColorBrush brush && brush.Color==expectedBrush.Color),
+                                "Missing "+status+" hardware status in "+theme);
+                        }
+                        Ensure(Visuals<TextBlock>(hardwareRows).Any(t=>t.Text=="4 GB" &&
+                            t.Foreground is SolidColorBrush brush &&
+                            brush.Color==((SolidColorBrush)app.Resources["CheckFailBrush"]).Color),
+                            "Failed RAM minimum not highlighted");
+                    }
+                }
+            }
+            tools.Close();
+        }
+        langProperty.GetSetMethod(true)!.Invoke(null,new[]{initialLanguage});
+        Console.WriteLine("PASS: tool button and tab borders, hardware icons and minimums, both themes and UI languages.");
+        var about = new AboutWindow();
+        Ensure(about.FontFamily.Source == inter.Source, "About window is not using Inter");
+        foreach (var name in new[] { "UupStudio", "Tunvek", "DnsHub", "DriverBackup" })
+        {
+            Ensure(((TextBlock)about.FindName(name + "Description")).Text.Length > 20, "Missing program description: " + name);
+            Ensure(((System.Windows.Documents.Hyperlink)about.FindName(name + "Link")).NavigateUri.Host == "bunyaminkaya.com", "Program link changed");
+        }
+        var aboutRoot = (FrameworkElement)about.Content;
+        about.Content=null;
+        foreach(var size in new[]{new Size(360,260),new Size(720,680),new Size(1000,800)})
+        {
+            aboutRoot.Measure(size); aboutRoot.Arrange(new Rect(new Point(),size)); aboutRoot.UpdateLayout();
+            CheckButtons(aboutRoot);
+        }
+        about.Close();
+        // Dynamically created Office save button uses the same implicit style.
+        var officeButton = new Button { Content="Kaydet ve seçilen Office seçeneklerini uygula" };
+        officeButton.Measure(new Size(220,300));
+        officeButton.Arrange(new Rect(new Point(),officeButton.DesiredSize));
+        officeButton.UpdateLayout();
+        CheckSurface(officeButton,"ButtonSurface","ButtonContent");
+        Console.WriteLine("PASS: packaged Inter with Turkish glyphs, speed text, shared vector chevron, both tab states/themes, About descriptions.");
+        typeof(DownloadManagerWindow).GetMethod("StopForExit", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(manager, null);
+        manager.Close();
+        Console.WriteLine("PASS: download manager XAML constructed and arranged without active downloads.");
         app.Shutdown();
     }
 }
