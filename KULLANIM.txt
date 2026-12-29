@@ -1,9 +1,12 @@
-Windows ISO Downloader 3.6.4
-ZIP’in tamamını yeni klasöre çıkarın. EXE, Fido.ps1 ve FIDO-LICENSE.txt birlikte kalsın.
-Windows 11: 26H2 (x64 / ARM64), 25H2 (x64 / ARM64).
-Windows 10: 22H2 (x64 / x86). x86, indirilen ISO mimarisidir; uygulamanın ayrı x86 EXE'si yoktur.
-Office seçenekleri düğmesi kanal, çoklu dil, hariç uygulamalar, Visio ve Project seçimlerini açar. Office indirmesi tamamlandıktan sonra Office kur düğmesi isteğe bağlıdır ve yönetici onayı ister.
-CLI için wid.cmd --help yazın. CLI-KILAVUZ.md örnekleri içerir.
-Güncelleme bilgisi yalnızca bildirilir; otomatik kurulum yoktur. EXE burada Authenticode ile imzalanmadı.
-Ana pencere içeriği en ve boy değiştikçe orantılı olarak sığar; ana kaydırma çubuğu kaldırılmıştır. Native Windows pencere çizimi bu ortamda test edilmedi. Her iki EXE derlemesi ve otomatik kontroller geçti. Ayrıntılar DOGRULAMA-RAPORU.md dosyasındadır.
-Hakkında bölümündeki Diğer programlarımız bağlantıları varsayılan tarayıcıda ilgili program sayfalarını açar.
+Windows ISO Downloader 3.6.15 — Ayarlar ilk açılış boyutu
+1. Çalışan eski programı kapatın.
+   Yayıncı: Daha önce yapılandırdığınız UpdateTrust.json dosyasını yeni kaynağa koruyarak kopyalayın. İlk imzasız GitHub yayını için OTOMATIK-GUNCELLEME.md içindeki anahtar kurulumunu uygulayın.
+2. ZIP'in tamamını yeni ve boş bir klasöre çıkarın.
+3. WindowsISODownloader\Kurulum.cmd çalıştırın. Mevcut sağlıklı .NET 8 SDK kullanılır.
+4. Ana pencerenin sağ üstündeki Ayarlar düğmesinden dil, tema, güncelleme, indirme yöneticisi ve geçmiş, ISO ve sistem araçlarına ulaşın. Açık, Koyu ve Sistem temasını doğrudan seçin. Hakkında, Ayarlar düğmesinin yanındadır.
+5. ISO ve sistem araçlarında ISO analizi ve Windows 11 uyumluluk kontrolü bulunur.
+6. İndirme yöneticisindeki Çok bağlantı seçeneği isteğe bağlıdır.
+Kurulum USB ve ISO arşivi kaldırılmıştır. Ürün kataloğu, bunyaminkaya.com bağlantıları, eski program ayarları ve indirme geçmişi korunur.
+Ana pencerede tanıtım bandı kaldırıldı; altta geliştirici ve site adresi bulunur.
+Ayrıntılar SURUM-3.6.15-ONIZLEME.md; güncel plan GELISTIRME-PLANI-GUNCEL.md.
+Bu kaynak paketi EXE sürümü değildir. Windows üzerinde derleme ve işlev testleri yapılmadan genel kullanıma yayımlamayın.
