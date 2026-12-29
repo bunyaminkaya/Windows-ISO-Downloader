@@ -87,6 +87,40 @@ internal static class UpdateInstallerTests
             Check(File.ReadAllText(Path.Combine(root,"Fido.ps1"))=="old Fido.ps1","Partial replacement rolled back");
             Check(File.ReadAllText(Path.Combine(root,UpdatePackage.ExeName))=="old "+UpdatePackage.ExeName,"Original executable retained");
             Check(File.ReadAllText(Path.Combine(root,"personal.iso"))=="user file","User file survived rollback");
+            // Single-file package extraction and update: no companion files created or overwritten.
+            string clean=Path.Combine(sandbox,"clean.zip"), cleanPayload=Path.Combine(root,"stage3","payload");
+            using(var archive=ZipFile.Open(clean,ZipArchiveMode.Create))
+            { using var writer=new StreamWriter(archive.CreateEntry(UpdatePackage.ExeName).Open());writer.Write("single exe fixture"); }
+            UpdatePackage.Extract(clean,cleanPayload,true);
+            Check(Directory.GetFiles(cleanPayload).Length==1,"Clean archive contains only EXE");
+            Reject(()=>UpdatePackage.Extract(dup,Path.Combine(sandbox,"bad-single"),true),"Extra files rejected from clean package");
+            string only=Path.Combine(cleanPayload,UpdatePackage.ExeName);
+            var onlyHashes=new Dictionary<string,string>{{UpdatePackage.ExeName,UpdatePackage.HashFile(only)}};
+            var cleanTx=UpdateTransaction.Prepare(root,Path.GetDirectoryName(cleanPayload)!,cleanPayload,onlyHashes);
+            cleanTx.Install();
+            Check(File.ReadAllText(Path.Combine(root,UpdatePackage.ExeName))=="single exe fixture","Single exe replaced");
+            Check(File.ReadAllText(Path.Combine(root,"Fido.ps1"))=="old Fido.ps1","Unowned sidecar preserved");
+            cleanTx.Rollback();
+            Check(File.ReadAllText(Path.Combine(root,UpdatePackage.ExeName))=="old "+UpdatePackage.ExeName,"Single exe rolled back");
+            string cache=RuntimeInfo.GetFidoPath(sandbox);
+            Check(File.Exists(cache) && cache.StartsWith(sandbox,StringComparison.Ordinal),"Embedded Fido extracted");
+            Check(RuntimeInfo.GetFidoPath(sandbox)==cache,"Cache path deterministic");
+            File.AppendAllText(cache,"corrupt");
+            Reject(()=>RuntimeInfo.GetFidoPath(sandbox),"Tampered cached Fido rejected");
+            Check(RuntimeInfo.ReadLicense("FIDO-LICENSE.txt").Contains("GNU GENERAL PUBLIC LICENSE"),"Fido license embedded");
+            Check(RuntimeInfo.ReadLicense("INTER-OFL.txt").Contains("SIL OPEN FONT LICENSE"),"Inter license embedded");
+            // Cleanup cannot remove user's modified files; only after commit.
+            string stage4=Path.Combine(root,".wid-update-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage4);
+            File.WriteAllText(Path.Combine(root,"CLI-KILAVUZ.md"),"user notes");
+            File.WriteAllText(Path.Combine(stage4,"committed"),"fixture");
+            LegacyPackageCleanup.ArchiveKnownFiles(root,stage4);
+            Check(File.Exists(Path.Combine(root,"personal.iso")) && File.ReadAllText(Path.Combine(root,"CLI-KILAVUZ.md"))=="user notes","User files not touched");
+            Check(File.ReadAllText(Path.Combine(root,"Fido.ps1"))=="old Fido.ps1","Unknown Fido not archived");
+            // Known script bytes from the embedded source are movable after commit.
+            using(var embedded=typeof(RuntimeInfo).Assembly.GetManifestResourceStream("WindowsISODownloader.Fido.ps1")!)
+            using(var file=File.Create(Path.Combine(root,"Fido.ps1"))) embedded.CopyTo(file);
+            LegacyPackageCleanup.ArchiveKnownFiles(root,stage4);
+            Check(!File.Exists(Path.Combine(root,"Fido.ps1")) && File.Exists(Path.Combine(stage4,"legacy-files","Fido.ps1")),"Known Fido archived, not deleted");
             Console.WriteLine("PASS: RSA trust, identity, archive path constraints, exact backups, atomic file replacement, full and partial rollback.");
         }
         finally { Directory.Delete(sandbox,true); }
