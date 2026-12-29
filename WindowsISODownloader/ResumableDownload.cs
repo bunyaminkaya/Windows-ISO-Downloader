@@ -10,9 +10,20 @@ internal sealed record ResumeMetadata(string Identity, string? ETag, long? Total
 internal static class ResumableDownload
 {
     internal static async Task<string> RunAsync(HttpClient client, Uri uri, string partial, string identity, string extension,
-        long minimum, string? expectedHash, Action<TransferProgress> progress, CancellationToken token, TimeSpan? retryDelay = null)
+        long minimum, string? expectedHash, Action<TransferProgress> progress, CancellationToken token, TimeSpan? retryDelay = null, Func<CancellationToken, Task<Uri>>? refreshUrl = null, long bytesPerSecond = 0, bool allowParallel = false)
     {
         string sidecar = partial + ".json";
+        // Keep another process from modifying the same partial/validator while we verify it.
+        using var transferLease = new FileStream(partial + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        bool refreshed = false;
+        var original = uri;
+        if (bytesPerSecond < 0) throw new ArgumentOutOfRangeException(nameof(bytesPerSecond));
+        if (allowParallel && bytesPerSecond == 0 && extension.Equals(".iso", StringComparison.OrdinalIgnoreCase) &&
+            !File.Exists(partial) && !File.Exists(sidecar))
+        {
+            var parallel = await ParallelRangeDownload.TryRunAsync(client, uri, partial, minimum, expectedHash, progress, token);
+            if (parallel != null) return parallel;
+        }
         for (int attempt = 0; attempt < 4; attempt++)
         {
             try
@@ -24,6 +35,18 @@ internal static class ResumableDownload
                 if (!canResume) offset = 0;
                 using var response = await DownloadSafety.OpenAsync(client, uri, token, offset, offset > 0 ? old!.ETag : null);
                 if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) { Delete(sidecar); throw new IOException(UiText.T("Text_0f7eecd29cde")); }
+                if (!refreshed && refreshUrl != null && response.StatusCode is (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.Gone))
+                {
+                    refreshed = true;
+                    response.Dispose();
+                    Uri replacement = await refreshUrl(token);
+                    if (!DownloadSafety.IsAllowed(original, replacement) ||
+                        !replacement.GetLeftPart(UriPartial.Path).Equals(original.GetLeftPart(UriPartial.Path), StringComparison.Ordinal))
+                        throw new InvalidOperationException("Refreshed link does not identify the original file.");
+                    uri = replacement;
+                    attempt--; // A single refresh does not consume the transient retry budget.
+                    continue;
+                }
                 response.EnsureSuccessStatusCode();
                 var final = response.RequestMessage?.RequestUri ?? uri;
                 if (!DownloadSafety.HasExpectedFormat(uri,final,response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName,extension)) throw new InvalidDataException(UiText.T("Text_e19876e427ee"));
@@ -52,6 +75,11 @@ internal static class ResumableDownload
                         if (count == 0) break;
                         await output.WriteAsync(buffer.AsMemory(0, count), token);
                         received += count; transferred += count;
+                        if (bytesPerSecond > 0)
+                        {
+                            var wait = TimeSpan.FromSeconds(transferred / (double)bytesPerSecond) - watch.Elapsed;
+                            if (wait > TimeSpan.Zero) await Task.Delay(wait, token);
+                        }
                         if (total.HasValue && received > total.Value) { Delete(sidecar); throw new InvalidDataException(UiText.T("Text_1dd9f2981ef7")); }
                         if (watch.Elapsed - lastReport > TimeSpan.FromMilliseconds(250))
                         { progress(new(received, total, transferred / Math.Max(0.001, watch.Elapsed.TotalSeconds), attempt)); lastReport = watch.Elapsed; }

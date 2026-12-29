@@ -172,7 +172,7 @@
     <value>Email: </value>
   </data>
   <data name="Text_628f63a67cbb" xml:space="preserve">
-    <value>Verify new release</value>
+    <value>Download and install update</value>
   </data>
   <data name="Text_629f75d4a6aa" xml:space="preserve">
     <value>Package default</value>
@@ -199,7 +199,7 @@
     <value>Could not retrieve PowerToys version: </value>
   </data>
   <data name="Text_6a418377458f" xml:space="preserve">
-    <value>Verifying the update package; it will not be installed.</value>
+    <value>Verifying the update package and publisher signature…</value>
   </data>
   <data name="Text_6a9084025c4b" xml:space="preserve">
     <value>Open folder</value>
@@ -691,5 +691,53 @@
   </data>
   <data name="AboutTunvek" xml:space="preserve">
     <value>Tunvek Free VPN: A Practical Way to Access Blocked Websites</value>
+  </data>
+  <data name="AboutUupStudioShort" xml:space="preserve">
+    <value>UUP Studio</value>
+  </data>
+  <data name="AboutUupStudioDescription" xml:space="preserve">
+    <value>Finds and downloads Windows releases from UUP dump and converts them to an ISO.</value>
+  </data>
+  <data name="AboutTunvekShort" xml:space="preserve">
+    <value>Tunvek</value>
+  </data>
+  <data name="AboutTunvekDescription" xml:space="preserve">
+    <value>Starts and manages your Cloudflare WARP connection from a single screen.</value>
+  </data>
+  <data name="AboutDnsHubShort" xml:space="preserve">
+    <value>DNS Hub</value>
+  </data>
+  <data name="AboutDnsHubDescription" xml:space="preserve">
+    <value>Tests DNS server speeds and applies your selected server with a single click.</value>
+  </data>
+  <data name="AboutDriverBackupShort" xml:space="preserve">
+    <value>Driver Backup</value>
+  </data>
+  <data name="AboutDriverBackupDescription" xml:space="preserve">
+    <value>Backs up and restores Windows drivers as a folder or ZIP archive.</value>
+  </data>
+  <data name="AboutOpenPage" xml:space="preserve">
+    <value>Open page</value>
+  </data>
+  <data name="UpdateDownloading" xml:space="preserve">
+    <value>Downloading the new version…</value>
+  </data>
+  <data name="UpdateInstalling" xml:space="preserve">
+    <value>Verification completed. The application will restart…</value>
+  </data>
+  <data name="UpdateCancelled" xml:space="preserve">
+    <value>Update cancelled. Existing version preserved.</value>
+  </data>
+  <data name="UpdateSignatureRequired" xml:space="preserve">
+    <value>Secure automatic installation requires a verified publisher signature. Use a signed release or a pinned release key configured at installation. No unsigned package was installed.</value>
+  </data>
+  <data name="UpdateSignatureInvalid" xml:space="preserve">
+    <value>Invalid release signature. Update not installed.</value>
+  </data>
+  <data name="UpdateInstallPath" xml:space="preserve">
+    <value>Automatic update requires the original Windows ISO Downloader.exe in a writable local NTFS folder. Network and redirected paths are unsupported.</value>
+  </data>
+  <data name="UpdateCompleted" xml:space="preserve">
+    <value>Update completed successfully. Installed version: </value>
   </data>
 </root>

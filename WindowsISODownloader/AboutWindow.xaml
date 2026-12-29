@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Hakkında — Windows ISO Downloader" Icon="Assets/WindowsISODownloader.ico"
         Width="720" Height="680" MinWidth="360" MinHeight="260" WindowStartupLocation="CenterOwner"
-        FontSize="14" FontFamily="Segoe UI"
+        FontSize="14" FontFamily="{StaticResource AppFont}" UseLayoutRounding="True" SnapsToDevicePixels="True"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}">
   <Window.Resources>
     <Style TargetType="Hyperlink">
@@ -15,13 +15,21 @@
         </Trigger>
       </Style.Triggers>
     </Style>
-    <Style x:Key="ProgramCard" TargetType="Border">
-      <Setter Property="Background" Value="{DynamicResource Panel2Brush}"/>
+    <Style x:Key="ProgramEntry" TargetType="Border">
       <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="7"/>
-      <Setter Property="Padding" Value="12,10"/>
-      <Setter Property="Margin" Value="0,0,0,8"/>
+      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="Padding" Value="0,11,0,11"/>
+    </Style>
+    <Style x:Key="ProgramName" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="ProgramDescription" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Margin" Value="0,7,0,0"/>
     </Style>
   </Window.Resources>
   <Border Margin="16" Padding="18" CornerRadius="12" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
@@ -48,17 +56,41 @@
           </Grid>
           <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,12,0,14"/>
           <TextBlock x:Name="OtherProgramsHeading" Text="Diğer programlarımız" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap"/>
-          <Border Style="{StaticResource ProgramCard}">
-            <TextBlock TextWrapping="Wrap"><Hyperlink x:Name="DriverBackupLink" NavigateUri="https://bunyaminkaya.com/double-driver-surucu-yedekleme/" RequestNavigate="Link_RequestNavigate"><Run x:Name="DriverBackupTitle" Text="Windows Sürücü Yedekleme Programı"/></Hyperlink></TextBlock>
+          <Border Style="{StaticResource ProgramEntry}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <TextBlock x:Name="UupStudioTitle" Style="{StaticResource ProgramName}" Text="UUP Studio" Margin="0,0,12,0"/>
+              <TextBlock Grid.Column="1" VerticalAlignment="Center"><Hyperlink x:Name="UupStudioLink" NavigateUri="https://bunyaminkaya.com/uup-studio-windows-iso/" RequestNavigate="Link_RequestNavigate"><Run x:Name="UupStudioLinkText" Text="Sayfayı aç"/></Hyperlink></TextBlock>
+              <TextBlock x:Name="UupStudioDescription" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource ProgramDescription}" Text="UUP dump üzerindeki Windows sürümlerini bulur, indirir ve ISO’ya dönüştürür."/>
+            </Grid>
           </Border>
-          <Border Style="{StaticResource ProgramCard}">
-            <TextBlock TextWrapping="Wrap"><Hyperlink x:Name="DnsHubLink" NavigateUri="https://bunyaminkaya.com/dns-hub-programi/" RequestNavigate="Link_RequestNavigate"><Run x:Name="DnsHubTitle" Text="DNS Hub Programı: Windows’ta DNS Testi ve Değiştirme"/></Hyperlink></TextBlock>
+          <Border Style="{StaticResource ProgramEntry}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <TextBlock x:Name="TunvekTitle" Style="{StaticResource ProgramName}" Text="Tunvek" Margin="0,0,12,0"/>
+              <TextBlock Grid.Column="1" VerticalAlignment="Center"><Hyperlink x:Name="TunvekLink" NavigateUri="https://bunyaminkaya.com/tunvek-ucretsiz-vpn/" RequestNavigate="Link_RequestNavigate"><Run x:Name="TunvekLinkText" Text="Sayfayı aç"/></Hyperlink></TextBlock>
+              <TextBlock x:Name="TunvekDescription" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource ProgramDescription}" Text="Cloudflare WARP bağlantısını tek ekrandan başlatıp yönetir."/>
+            </Grid>
           </Border>
-          <Border Style="{StaticResource ProgramCard}">
-            <TextBlock TextWrapping="Wrap"><Hyperlink x:Name="UupStudioLink" NavigateUri="https://bunyaminkaya.com/uup-studio-windows-iso/" RequestNavigate="Link_RequestNavigate"><Run x:Name="UupStudioTitle" Text="UUP Studio ile Windows ISO Hazırlamak Artık Çok Daha Kolay!"/></Hyperlink></TextBlock>
+          <Border Style="{StaticResource ProgramEntry}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <TextBlock x:Name="DnsHubTitle" Style="{StaticResource ProgramName}" Text="DNS Hub" Margin="0,0,12,0"/>
+              <TextBlock Grid.Column="1" VerticalAlignment="Center"><Hyperlink x:Name="DnsHubLink" NavigateUri="https://bunyaminkaya.com/dns-hub-programi/" RequestNavigate="Link_RequestNavigate"><Run x:Name="DnsHubLinkText" Text="Sayfayı aç"/></Hyperlink></TextBlock>
+              <TextBlock x:Name="DnsHubDescription" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource ProgramDescription}" Text="DNS sunucularının hızını test eder, seçtiğinizi tek tıkla uygular."/>
+            </Grid>
           </Border>
-          <Border Style="{StaticResource ProgramCard}">
-            <TextBlock TextWrapping="Wrap"><Hyperlink x:Name="TunvekLink" NavigateUri="https://bunyaminkaya.com/tunvek-ucretsiz-vpn/" RequestNavigate="Link_RequestNavigate"><Run x:Name="TunvekTitle" Text="Tunvek Ücretsiz VPN: Engellenen Sitelere Erişmenin Pratik Yolu"/></Hyperlink></TextBlock>
+          <Border Style="{StaticResource ProgramEntry}" BorderThickness="0">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <TextBlock x:Name="DriverBackupTitle" Style="{StaticResource ProgramName}" Text="Sürücü Yedekleme" Margin="0,0,12,0"/>
+              <TextBlock Grid.Column="1" VerticalAlignment="Center"><Hyperlink x:Name="DriverBackupLink" NavigateUri="https://bunyaminkaya.com/double-driver-surucu-yedekleme/" RequestNavigate="Link_RequestNavigate"><Run x:Name="DriverBackupLinkText" Text="Sayfayı aç"/></Hyperlink></TextBlock>
+              <TextBlock x:Name="DriverBackupDescription" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource ProgramDescription}" Text="Windows sürücülerini klasör ya da ZIP olarak yedekler ve geri yükler."/>
+            </Grid>
           </Border>
           <TextBlock x:Name="AboutNoticeText" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Text="Bu uygulama Microsoft ile bağlantılı değildir. LTSC değerlendirme dosyaları süreli kullanıma yöneliktir. Office kurulumu için geçerli lisans gerekir."/>
         </StackPanel>

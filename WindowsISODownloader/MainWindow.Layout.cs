@@ -38,7 +38,7 @@ public partial class MainWindow
     {
         // Native Popup HWNDs cannot remain in their old screen coordinates
         // while the owner is moving or changing size/DPI.
-        foreach (var combo in new[] { ProductCombo, VersionCombo, ArchitectureCombo, LanguageCombo, UiLanguageCombo, ThemeCombo })
+        foreach (var combo in new[] { ProductCombo, VersionCombo, ArchitectureCombo, LanguageCombo })
             if (combo.IsDropDownOpen) combo.IsDropDownOpen = false;
         if (_productHelp?.IsOpen == true) _productHelp.IsOpen = false;
         ToolTipService.SetIsEnabled(ProductCombo, false);

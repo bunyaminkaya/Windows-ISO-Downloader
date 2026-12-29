@@ -9,6 +9,7 @@ namespace WindowsISODownloader;
 public partial class App : Application
 {
     private bool _cliMode;
+    private bool _updateStartupPending;
     internal static event Action? ThemeChanged;
     internal static event Action? LanguageChanged;
     internal static string Language { get => UiText.Language; private set => UiText.Language = value; }
@@ -40,10 +41,30 @@ public partial class App : Application
     {
         DispatcherUnhandledException += OnDispatcherException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => WriteCrash(args.ExceptionObject.ToString() ?? "Bilinmeyen hata");
-        bool cli=e.Args.Length>0;_cliMode=cli;
+        bool worker=e.Args.Length==1 && e.Args[0]==UpdateInstaller.WorkerArg;
+        string? readyToken=e.Args.Length==2 && e.Args[0]==UpdateInstaller.ReadyArg && UpdateInstaller.ValidToken(e.Args[1]) ? e.Args[1] : null;
+        bool cli=e.Args.Length>0 && !worker && readyToken==null;
+        _cliMode=cli; _updateStartupPending=readyToken!=null;
         if(cli){ShutdownMode=ShutdownMode.OnExplicitShutdown;try{AttachConsole(uint.MaxValue);Console.SetOut(new System.IO.StreamWriter(Console.OpenStandardOutput()){AutoFlush=true});}catch{}}
-        if(!cli) StartupUri=new Uri("MainWindow.xaml",UriKind.Relative);
         base.OnStartup(e);
+        if(worker)
+        {
+            ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            try { await UpdateInstaller.RunWorkerAsync(); Shutdown(0); }
+            catch(Exception ex)
+            {
+                WriteCrash("Update worker: "+ex);
+                MessageBox.Show(ex.Message,"Windows ISO Downloader",MessageBoxButton.OK,MessageBoxImage.Warning);
+                Shutdown(1);
+            }
+            return;
+        }
+        if (readyToken==null && UpdateInstaller.InstallationLocked())
+        {
+            if (cli) Console.Error.WriteLine("Application update is in progress.");
+            else MessageBox.Show("Güncelleme sürüyor. / Update in progress.","Windows ISO Downloader",MessageBoxButton.OK,MessageBoxImage.Information);
+            Shutdown(1); return;
+        }
         if(cli){int code=await WindowsISODownloader.MainWindow.RunCliAsync(e.Args);Shutdown(code);return;}
         try
         {
@@ -59,6 +80,29 @@ public partial class App : Application
         catch (Exception ex) { WriteCrash(ex.ToString()); }
         try { SystemEvents.UserPreferenceChanged += OnSystemPreferenceChanged; }
         catch (Exception ex) { WriteCrash(ex.ToString()); }
+        var window=new MainWindow();
+        if (readyToken!=null)
+        {
+            // Do not allow downloads or user actions before the worker commits.
+            ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            window.IsEnabled=false;
+            EventHandler? rendered=null;
+            rendered=async (_,_) =>
+            {
+                window.ContentRendered-=rendered;
+                try
+                {
+                    await UpdateInstaller.CompleteStartupAsync(readyToken);
+                    _updateStartupPending=false;
+                    window.IsEnabled=true;
+                    window.MarkUpdateCompleted();
+                    ShutdownMode=ShutdownMode.OnLastWindowClose;
+                }
+                catch(Exception ex) { WriteCrash("Update startup: "+ex); Shutdown(1); }
+            };
+            window.ContentRendered+=rendered;
+        }
+        window.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -70,6 +114,7 @@ public partial class App : Application
     private void OnDispatcherException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         WriteCrash(e.Exception.ToString());
+        if(_updateStartupPending){e.Handled=true;Shutdown(1);return;}
         if(_cliMode){try{Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new{success=false,error=e.Exception.Message}));}catch{}e.Handled=true;Shutdown(1);return;}
         (MainWindow as WindowsISODownloader.MainWindow)?.CancelActiveOperation();
         MessageBox.Show(App.T("Text_a9afd2388c79") + e.Exception.Message,
@@ -125,8 +170,38 @@ public partial class App : Application
         Set("Accent2Brush", dark ? "#36A5FF" : "#155D9C");
         Set("HoverBrush", dark ? "#23527B" : "#D5E8F9");
         Set("SelectedBrush", dark ? "#1D4265" : "#C6E2F7");
+        Set("CheckPassBrush", dark ? "#6ADD9B" : "#08783B");
+        Set("CheckFailBrush", dark ? "#FF8B91" : "#B42332");
+        Set("CheckReviewBrush", dark ? "#F6CB71" : "#805500");
+        Set("CheckPassFill", dark ? "#163A2A" : "#E4F5EB");
+        Set("CheckFailFill", dark ? "#46282E" : "#FCE9EB");
+        Set("CheckReviewFill", dark ? "#443821" : "#FFF2D6");
         Set("BannerBrush", dark ? "#181D24" : "#EAF4FF");
         ThemeChanged?.Invoke();
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    // Native window chrome follows the theme without replacing Windows caption controls.
+    internal static void AttachTitleBarTheme(Window window)
+    {
+        void Apply()
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            int dark = IsDark ? 1 : 0;
+            try
+            {
+                if (DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int)) != 0)
+                    _ = DwmSetWindowAttribute(hwnd, 19, ref dark, sizeof(int));
+            }
+            catch (Exception ex) { WriteCrash("Title bar theme: " + ex.Message); }
+        }
+        window.SourceInitialized += (_, _) => Apply();
+        ThemeChanged += Apply;
+        window.Closed += (_, _) => ThemeChanged -= Apply;
+        Apply();
     }
 
     internal static bool IsDark => ThemeMode == "Dark" || (ThemeMode == "System" && SystemIsDark());

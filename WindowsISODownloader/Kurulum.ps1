@@ -7,11 +7,76 @@ $TempPublish = Join-Path $Work 'publish'
 $Log = Join-Path $Work 'kurulum.log'
 $AppDir = Join-Path $Root 'bin\App'
 $Script = Join-Path $Work 'dotnet-install.ps1'
-$Sources = @((Get-ChildItem -LiteralPath $Root -File | Where-Object { $_.Extension -in @('.cs', '.xaml', '.csproj', '.resx') } | ForEach-Object { $_.Name })) + @('Fido.ps1', 'FIDO-LICENSE.txt', 'Office-Kur.template.ps1')
+# Decode native dotnet output as UTF-8, including Turkish usernames and messages.
+try {
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $OutputEncoding = [Console]::OutputEncoding
+} catch { }
 $Architecture = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
 $Rid = "win-$Architecture"
 
 function Say([string]$Message) { Write-Host "`n[Windows ISO Downloader] $Message" -ForegroundColor Cyan }
+# Read literal project resource paths instead of relying on source extensions alone.
+# Keep app.manifest mandatory: it carries the existing DPI and privilege settings.
+function Get-BuildSourceFiles([string]$SourceRoot) {
+    $project = Join-Path $SourceRoot 'WindowsISODownloader.csproj'
+    if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { throw 'Kaynak dosya eksik: WindowsISODownloader.csproj' }
+    [xml]$definition = Get-Content -LiteralPath $project -Raw
+    $required = @('WindowsISODownloader.csproj', 'app.manifest', 'App.xaml', 'App.xaml.cs',
+        'MainWindow.xaml', 'MainWindow.xaml.cs', 'AboutWindow.xaml', 'AboutWindow.xaml.cs',
+        'DownloadManagerWindow.xaml', 'DownloadManagerWindow.xaml.cs',
+        'SettingsWindow.xaml', 'SettingsWindow.xaml.cs', 'MainWindow.Settings.cs',
+        'SystemToolsWindow.xaml', 'SystemToolsWindow.xaml.cs', 'WindowsToolProcess.cs', 'IsoMetadata.cs',
+        'SystemCompatibility.cs', 'ParallelRangeDownload.cs', 'UpdateInstaller.cs', 'UpdateTransaction.cs', 'UpdatePackage.cs', 'UpdateTrust.json', 'Strings.resx', 'Strings.en.resx',
+        'Fido.ps1', 'FIDO-LICENSE.txt', 'Office-Kur.template.ps1')
+    foreach ($node in $definition.SelectNodes('/Project/PropertyGroup/ApplicationManifest | /Project/PropertyGroup/ApplicationIcon | /Project/ItemGroup/Resource[@Include] | /Project/ItemGroup/EmbeddedResource[@Include]')) {
+        $relative = if ($node.HasAttribute('Include')) { $node.GetAttribute('Include') } else { $node.InnerText }
+        $relative = $relative.Trim()
+        if ([string]::IsNullOrWhiteSpace($relative) -or [IO.Path]::IsPathRooted($relative) -or
+            $relative -match '(^|[\\/])\.\.([\\/]|$)' -or $relative -match '[$*?;]') {
+            throw "Desteklenmeyen proje kaynak yolu: $relative"
+        }
+        $required += $relative
+    }
+    $sourceFiles = @(Get-ChildItem -LiteralPath $SourceRoot -File | Where-Object {
+        $_.Extension -in @('.cs', '.xaml', '.csproj', '.resx', '.manifest', '.props', '.targets')
+    } | ForEach-Object { $_.Name })
+    # Retain the previous installer behaviour of copying all packaged Assets.
+    $assetFiles = @()
+    $assets = Join-Path $SourceRoot 'Assets'
+    if (Test-Path -LiteralPath $assets -PathType Container) {
+        $assetBase = (Get-Item -LiteralPath $assets).FullName
+        $assetFiles = @(Get-ChildItem -LiteralPath $assets -Recurse -File | ForEach-Object {
+            Join-Path 'Assets' ($_.FullName.Substring($assetBase.Length + 1))
+        })
+    }
+    $files = @(($sourceFiles + $required + $assetFiles) | Sort-Object -Unique)
+    foreach ($name in $files) {
+        if (-not (Test-Path -LiteralPath (Join-Path $SourceRoot $name) -PathType Leaf)) {
+            throw "Kaynak dosya eksik: $name"
+        }
+    }
+    return $files
+}
+function Copy-BuildSourceFiles([string]$SourceRoot, [string]$Destination, [string[]]$Files) {
+    # Validate all inputs before copying; check every output before launching dotnet.
+    foreach ($name in $Files) {
+        if (-not (Test-Path -LiteralPath (Join-Path $SourceRoot $name) -PathType Leaf)) {
+            throw "Kaynak dosya eksik: $name"
+        }
+    }
+    foreach ($name in $Files) {
+        $source = Join-Path $SourceRoot $name
+        $target = Join-Path $Destination $name
+        $parent = Split-Path -Parent $target
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+        Copy-Item -LiteralPath $source -Destination $target -Force -ErrorAction Stop
+        if (-not (Test-Path -LiteralPath $target -PathType Leaf) -or
+            (Get-Item -LiteralPath $source).Length -ne (Get-Item -LiteralPath $target).Length) {
+            throw "Derleme klasorunde eksik veya hatali dosya: $name"
+        }
+    }
+}
 function HasSdk8([string]$Exe) {
     if (-not (Test-Path -LiteralPath $Exe -PathType Leaf)) { return $false }
     try {
@@ -46,13 +111,14 @@ function Install-Sdk {
     if (-not (HasSdk8 $exe)) { throw 'Kurulum sonunda .NET 8 SDK listelenmedi.' }
     return $exe
 }
-function Publish-App([string]$Exe) {
+function Publish-App([string]$Exe, [string[]]$Files) {
     Say "Derleme baslatiliyor ($Rid): $Exe"
     if (Test-Path -LiteralPath $BuildRoot) { Remove-Item -LiteralPath $BuildRoot -Recurse -Force }
     if (Test-Path -LiteralPath $TempPublish) { Remove-Item -LiteralPath $TempPublish -Recurse -Force }
     New-Item -ItemType Directory -Path $BuildRoot -Force | Out-Null
-    foreach ($name in $Sources) { Copy-Item -LiteralPath (Join-Path $Root $name) -Destination (Join-Path $BuildRoot $name) }
-    Copy-Item -LiteralPath (Join-Path $Root 'Assets') -Destination (Join-Path $BuildRoot 'Assets') -Recurse -Force
+    Copy-BuildSourceFiles -SourceRoot $Root -Destination $BuildRoot -Files $Files
+    Say "$($Files.Count) kaynak ve proje dosyasi dogrulandi; app.manifest yerinde."
+
     $project = Join-Path $BuildRoot 'WindowsISODownloader.csproj'
     & $Exe publish $project -c Release -r $Rid --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $TempPublish 2>&1 | Tee-Object -FilePath $Log | Out-Host
     if ($LASTEXITCODE -ne 0) { return $false }
@@ -61,9 +127,7 @@ function Publish-App([string]$Exe) {
 
 try {
     if (-not [Environment]::Is64BitOperatingSystem) { throw 'Bu paket 64-bit Windows gerektirir.' }
-    foreach ($name in $Sources) {
-        if (-not (Test-Path -LiteralPath (Join-Path $Root $name) -PathType Leaf)) { throw "Kaynak dosya eksik: $name" }
-    }
+    $sources = @(Get-BuildSourceFiles -SourceRoot $Root)
     New-Item -ItemType Directory -Path $Work -Force | Out-Null
     Say 'Sistemde .NET 8 SDK ve temel derleme dosyalari kontrol ediliyor...'
     $system = Get-Command dotnet.exe -ErrorAction SilentlyContinue
@@ -72,11 +136,12 @@ try {
     if (-not $exe) {
         if (HasSdk8 $local) { $exe = $local } else { Say 'Yerel SDK eksik veya saglik kontrolu basarisiz; yeniden kuruluyor...'; $exe = Install-Sdk }
     }
-    $ok = Publish-App $exe
+    $ok = Publish-App -Exe $exe -Files $sources
     if (-not $ok) { throw "Derleme basarisiz. Ayrintilar: $Log" }
     New-Item -ItemType Directory -Path $AppDir -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $TempPublish 'Windows ISO Downloader.exe') -Destination (Join-Path $AppDir 'Windows ISO Downloader.exe') -Force
     foreach ($name in @('Fido.ps1', 'FIDO-LICENSE.txt')) { Copy-Item -LiteralPath (Join-Path $Root $name) -Destination (Join-Path $AppDir $name) -Force }
+    Copy-Item -LiteralPath (Join-Path $Root 'Assets\Fonts\OFL.txt') -Destination (Join-Path $AppDir 'INTER-OFL.txt') -Force
     [IO.File]::WriteAllText((Join-Path $AppDir 'wid.cmd'), "@echo off`r`n`"%~dp0Windows ISO Downloader.exe`" %*`r`nexit /b %errorlevel%`r`n", [Text.Encoding]::ASCII)
     try {
         $desktop = [Environment]::GetFolderPath('DesktopDirectory')

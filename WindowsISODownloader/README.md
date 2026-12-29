@@ -1,3 +1,47 @@
+# Windows ISO Downloader 3.6.15 — Ayarlar ilk açılış boyutu
+
+Ayarlar penceresinin varsayılan yüksekliği 640 yerine 680 DIP. Normal güncelleme durumu dahil tam liste için alan ayrıldı. Küçük ekranlarda veya pencere küçültüldüğünde otomatik kaydırma ve 18 DIP sağ boşluk korunur. Diğer arayüz ve işlevler değişmedi.
+
+# Windows ISO Downloader 3.6.14 — Bütünleşik geliştirici bilgileri
+
+Alt geliştirici bilgileri üst ayırıcı çizgi olmadan ana pencerenin arka plan rengini kullanır. Açık, koyu ve sistem temasıyla bütünleşir; tıklanabilir web adresi, yerleşim ve diğer işlevler korunur.
+
+# Windows ISO Downloader 3.6.13 — Durum çubuğu ve Ayarlar boşluğu
+
+Ana penceredeki geniş tanıtım bandı kaldırıldı. Yerine pencere genişliği boyunca sabit, tema uyumlu geliştirici bilgisi ve tıklanabilir site adresi eklendi. İlk açılış yüksekliği 850 yerine 690 DIP. Ayarlar kaydırma çubuğu görünürken kartlarla arasında 18 DIP boşluk bulunur. Otomatik güncelleme ve diğer teknik özellikler korunur. Ayrıntılar ../SURUM-3.6.13-ONIZLEME.md.
+
+# Windows ISO Downloader 3.6.12 — Güvenli otomatik güncelleme
+
+Yeni sürümü doğrulayıp indirir, eski uygulama kapandıktan sonra doğrulanmış yedekle değiştirir, yeni sürümün sağlıklı başlangıcını bekler ve hata halinde geri alır. İmzasız yayınlar için bir defalık yayın anahtarı yapılandırması zorunludur; OTOMATIK-GUNCELLEME.md dosyasında yayıncı ve kullanıcı adımları bulunur. 3.6.12 kaynak önizlemesidir. Önceki sürüm notları tarihsel kayıttır.
+
+# Windows ISO Downloader 3.6.11 — Yenilenen Ayarlar ve Hakkında
+
+Tema için doğrudan seçilen üç ikonlu kart; daha kompakt arayüz dili satırı, açıklamalı ve ikonlu araç menüsü, yüklü sürüm ve güncelleme durumu. Hakkında, ana ekranın sağ üstünde Ayarlar ile eşit boyutlu düğme; boş alt bölüm kaldırıldı. Mevcut fonksiyonlar ve veri depolaması değişmez. Ayrıntılar ../SURUM-3.6.11-ONIZLEME.md. 
+
+# Windows ISO Downloader 3.6.10 — Ayarlar menüsü
+
+Dil, Açık/Koyu/Sistem teması, güncelleme kontrolü, indirme yöneticisi ve geçmiş, ISO ve sistem araçları tek Ayarlar penceresinde. Kurulum USB ve ISO arşivi kaldırıldı; ISO analizi ve Windows 11 uyumluluk tablosu korunur. Güncel yol haritası: ../GELISTIRME-PLANI-GUNCEL.md; sürüm notu: ../SURUM-3.6.10-ONIZLEME.md. Aşağıdaki notlar tarihsel kayıttır; iptal edilen iki özellik artık mevcut değildir.
+
+# Windows ISO Downloader 3.6.9 — XAML derleme düzeltmesi
+
+3.6.8 kaynak paketindeki MC3072 hatasına neden olan Grid.FontWeight kullanımı geçerli TextElement.FontWeight attached property ile değiştirildi. Görünüm ve diğer özellikler değişmedi. Ayrıntılar SURUM-3.6.9-ONIZLEME.md.
+
+# Windows ISO Downloader 3.6.8 — Arayüz ve uyumluluk tablosu düzeltmesi
+
+Ortak sekme ve düğme şablonları taşmayı önleyecek şekilde güncellendi. Windows 11 donanım ön kontrolü dört sütunlu, renkli durum simgeleri olan tabloya dönüştürüldü. Kaynak önizlemesi; Windows üzerinde derleme ve görsel kontrol bekliyor. Ayrıntılar üst dizindeki SURUM-3.6.8-ONIZLEME.md dosyasındadır. Önceki sürüm notları aşağıda korunur.
+
+# Windows ISO Downloader 3.6.7 — Aşama 1 / Paket 2
+
+ISO analizi, Windows 11 donanım ön kontrolü, ISO arşivi, kısıtlı UEFI USB hazırlama ve isteğe bağlı çok bağlantılı Windows ISO indirmesi. Kaynak önizlemesi; Windows derlemesi ve cihaz testleri bekliyor. Kapsam ve sınırlamalar: üst dizindeki SURUM-3.6.7-ONIZLEME.md. Alttaki notlar önceki sürümlere aittir.
+
+# Windows ISO Downloader 3.6.6 — Aşama 1 arayüz düzeltmesi
+
+Temalı sekmeler, tüm uygulama kontrollerinde gömülü Inter, ortak vektör açılır menü oku ve Hakkında açıklamaları. Ayrıntılar ve doğrulama durumu üst dizindeki SURUM-3.6.6-ONIZLEME.md dosyasındadır. Aşağıdaki 3.6.5/3.6.4 notları önceki sürümlere aittir.
+
+# Windows ISO Downloader 3.6.5 — Aşama 1 kaynak önizlemesi
+
+v3.6.4 kaynak arşivi üstüne ilk teknik geliştirme paketi. Bu kaynak önizlemesi Windows üzerinde derlenip test edilmeden son kullanıcıya dağıtılmamalıdır. Yeni işlevler ve sınırlamalar için üst dizindeki SURUM-3.6.5-ONIZLEME.md dosyasına bakın. Aşağıdaki 3.6.4 notları önceki sürümün kayıtlarıdır.
+
 # Windows ISO Downloader 3.6.4
 
 3.6.4, Hakkında penceresine dört programın tıklanabilir bağlantılarını ve ekran ölçüsüne uyarlanan yeni yerleşimi ekler. Önceki medya kataloğu, ana pencere ve mevcut işlevler korunmuştur. Ayrıntılar SURUM-3.6.4.md, CLI-KILAVUZ.md ve DOGRULAMA-RAPORU.md dosyalarındadır.

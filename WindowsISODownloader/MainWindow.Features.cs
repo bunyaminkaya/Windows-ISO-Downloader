@@ -37,7 +37,6 @@ public partial class MainWindow
     {
         if(OfficeOptionsButton!=null)OfficeOptionsButton.Content=App.T("Text_e29b2717dcaf");
         if(InstallOfficeButton!=null)InstallOfficeButton.Content=App.T("Text_cc333b5e2e21");
-        if(UpdateButton!=null)UpdateButton.Content=App.T("Text_f26f3275e735");
         FolderButton.Content=App.T("Text_6a9084025c4b");MountButton.Content=App.T("Text_cb8ef63904fd");SignatureButton.Content=App.T("Text_a18ed47aec4a");HashCopyButton.Content=App.T("Text_7c911eb31320");HashCompareButton.Content=App.T("Text_e888155d8c7d");HashHint.Text=App.T("Text_612abf4b6ea8");ExpectedHashLabel.Text=App.T("Text_1311fc9489a3");
     }
     private void ShowCompletedFile(string path, string hash)
@@ -88,7 +87,7 @@ public partial class MainWindow
             using var json=JsonDocument.Parse(await output);var text=new StringBuilder();foreach(var row in json.RootElement.EnumerateArray())text.AppendLine($"{row.GetProperty("File").GetString()}: {row.GetProperty("Status").GetString()} — {row.GetProperty("Signer").GetString()}");
             var box = new TextBox {Text=text.ToString(),IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(16),FontSize=15};
             box.SetResourceReference(Control.BackgroundProperty,"Panel2Brush");box.SetResourceReference(Control.ForegroundProperty,"TextBrush");
-            var dialog = new Window {Owner=this,Title=App.T("Text_f326ad874498"),Width=760,Height=450,Content=box};dialog.SetResourceReference(Window.BackgroundProperty,"BgBrush");dialog.ShowDialog();
+            var dialog = new Window {Owner=this,Title=App.T("Text_f326ad874498"),Width=760,Height=450,Content=box};dialog.SetResourceReference(Window.BackgroundProperty,"BgBrush");dialog.SetResourceReference(Window.FontFamilyProperty,"AppFont");App.AttachTitleBarTheme(dialog);dialog.ShowDialog();
         }catch(Exception ex){MessageBox.Show(this,ex.Message);}finally{try{if(Directory.Exists(temp))Directory.Delete(temp,true);}catch{} SignatureButton.IsEnabled=true;EndResultAction();}
     }
     private async Task AddHistoricalReleasesAsync(string product)

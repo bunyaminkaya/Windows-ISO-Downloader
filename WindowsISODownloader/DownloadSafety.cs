@@ -24,16 +24,17 @@ internal static class DownloadSafety
         string original=Uri.UnescapeDataString(Path.GetFileName(origin.AbsolutePath));string name=(dispositionName??"").Trim('"');
         return original.EndsWith(extension,StringComparison.OrdinalIgnoreCase) && name.IndexOfAny(new[]{'/','\\'})<0 && name.Equals(original,StringComparison.OrdinalIgnoreCase);
     }
-    internal static async Task<HttpResponseMessage> OpenAsync(HttpClient client, Uri origin, CancellationToken token, long offset = 0, string? etag = null)
+    internal static async Task<HttpResponseMessage> OpenAsync(HttpClient client, Uri origin, CancellationToken token, long offset = 0, string? etag = null, long? end = null)
     {
         var current = origin;
         for (int hop = 0; hop <= 10; hop++)
         {
             if (!IsAllowed(origin, current)) throw new IOException(UiText.T("Text_86ff063c34b6") + current.Host);
             using var request = new HttpRequestMessage(HttpMethod.Get, current);
-            if (offset > 0 && etag != null) {
-                request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(offset, null);
-                request.Headers.IfRange = new System.Net.Http.Headers.RangeConditionHeaderValue(new System.Net.Http.Headers.EntityTagHeaderValue(etag));
+            if (end.HasValue || offset > 0 && etag != null) {
+                request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(offset, end);
+                request.Headers.AcceptEncoding.ParseAdd("identity");
+                if (etag != null) request.Headers.IfRange = new System.Net.Http.Headers.RangeConditionHeaderValue(new System.Net.Http.Headers.EntityTagHeaderValue(etag));
             }
             var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
             if ((int)response.StatusCode is 301 or 302 or 303 or 307 or 308)

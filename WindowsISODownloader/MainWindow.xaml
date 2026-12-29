@@ -3,14 +3,32 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:WindowsISODownloader"
         Title="Windows ISO Downloader" Icon="Assets/WindowsISODownloader.ico"
-        Width="1300" Height="850" MinWidth="720" MinHeight="450"
+        Width="1300" Height="690" MinWidth="720" MinHeight="450"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
-        UseLayoutRounding="True" SnapsToDevicePixels="True">
+        FontFamily="{StaticResource AppFont}" UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Window.Resources>
         <!-- Local styles: keep the rest of the application's theme and controls intact. -->
+        <Style x:Key="HeaderActionStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinHeight" Value="48"/>
+            <Setter Property="MinWidth" Value="142"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Padding" Value="14,9"/>
+        </Style>
+        <Style x:Key="HeaderIconStyle" TargetType="Path">
+            <Setter Property="Stroke" Value="{DynamicResource Accent2Brush}"/>
+            <Setter Property="StrokeThickness" Value="1.8"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
         <Style x:Key="HashFieldStyle" TargetType="TextBox">
-            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Background" Value="{DynamicResource Panel2Brush}"/>
@@ -52,7 +70,7 @@
             </Setter>
         </Style>
         <Style x:Key="ResultActionStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Height" Value="40"/>
+            <Setter Property="MinHeight" Value="40"/>
             <Setter Property="Margin" Value="0,0,10,8"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -76,12 +94,16 @@
         </Style>
     </Window.Resources>
 
-    <!-- One fluid-width desktop surface, uniformly fitted to the available client area. -->
-    <local:ViewportFitDecorator x:Name="MainViewport" ClipToBounds="True">
+    <Grid x:Name="MainShell">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <!-- Scale the content independently; keep the status bar at native size. -->
+        <local:ViewportFitDecorator x:Name="MainViewport" Grid.Row="0" ClipToBounds="True">
             <Border x:Name="ContentPadding" Padding="30,24" HorizontalAlignment="Stretch">
                 <Grid x:Name="ContentGrid">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -102,23 +124,25 @@
                             <TextBlock x:Name="MainTitle" Text="Windows ISO Downloader" FontSize="42" FontWeight="Bold" TextWrapping="Wrap"/>
                             <TextBlock x:Name="SubtitleText" FontSize="21" Foreground="{DynamicResource MutedBrush}" Margin="0,12,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <Grid x:Name="HeaderOptions" Grid.Column="1" Width="306"
-                              HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20,0,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="UiLanguageCombo" SelectionChanged="UiLanguageCombo_SelectionChanged">
-                                <ComboBoxItem Content="Türkçe" Tag="tr"/>
-                                <ComboBoxItem Content="English" Tag="en"/>
-                            </ComboBox>
-                            <ComboBox x:Name="ThemeCombo" Grid.Column="2" SelectionChanged="ThemeCombo_SelectionChanged">
-                                <ComboBoxItem Content="Sistem" Tag="System"/>
-                                <ComboBoxItem Content="Koyu" Tag="Dark"/>
-                                <ComboBoxItem Content="Açık" Tag="Light"/>
-                            </ComboBox>
-                        </Grid>
+                        <UniformGrid x:Name="HeaderActions" Grid.Column="1" Rows="1" Columns="2"
+                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20,0,0,0">
+                            <Button x:Name="SettingsButton" Style="{StaticResource HeaderActionStyle}"
+                                    Margin="0,0,4,0" Click="SettingsButton_Click" AutomationProperties.Name="Ayarlar">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource HeaderIconStyle}" Data="M 2,5 L 6,5 M 12,5 L 20,5 M 9,2 A 3,3 0 1 1 9,8 A 3,3 0 1 1 9,2 Z M 2,15 L 12,15 M 18,15 L 20,15 M 15,12 A 3,3 0 1 1 15,18 A 3,3 0 1 1 15,12 Z"/>
+                                    <TextBlock x:Name="SettingsButtonText" Text="Ayarlar" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Ellipse x:Name="UpdateNoticeDot" Width="8" Height="8" Fill="{DynamicResource AccentBrush}"
+                                             Margin="9,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="AboutButton" Style="{StaticResource HeaderActionStyle}"
+                                    Margin="4,0,0,0" Click="AboutButton_Click" AutomationProperties.Name="Hakkında">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource HeaderIconStyle}" Data="M 11,1 A 10,10 0 1 1 11,21 A 10,10 0 1 1 11,1 Z M 11,10 L 11,16 M 11,6 L 11,6.2"/>
+                                    <TextBlock x:Name="AboutButtonText" Text="Hakkında" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
                     </Grid>
 
                     <Grid x:Name="SelectionGrid" Grid.Row="1">
@@ -178,17 +202,17 @@
                     </StackPanel>
 
                     <WrapPanel x:Name="DownloadActions" Grid.Row="3" Margin="0,18,0,0" VerticalAlignment="Top">
-                        <Button x:Name="DownloadButton" Width="350" Height="58" Margin="0,0,12,8"
+                        <Button x:Name="DownloadButton" MinWidth="350" MinHeight="58" Margin="0,0,12,8"
                                 Background="{DynamicResource PrimaryButtonBrush}"
                                 Foreground="{DynamicResource PrimaryButtonTextBrush}" BorderBrush="{DynamicResource PrimaryButtonBorderBrush}"
                                 Click="DownloadButton_Click">
                             <TextBlock x:Name="DownloadButtonText" Text="Dosyayı indir"
-                                       Foreground="{DynamicResource PrimaryButtonTextBrush}" FontSize="22" FontWeight="SemiBold"/>
+                                       Foreground="{DynamicResource PrimaryButtonTextBrush}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
                         </Button>
-                        <Button x:Name="CancelButton" Content="İptal" Width="220" Height="58" FontSize="22"
+                        <Button x:Name="CancelButton" Content="İptal" MinWidth="220" MinHeight="58" FontSize="22"
                                 Margin="0,0,12,8" Click="CancelButton_Click" IsEnabled="False"/>
                         <Button x:Name="OfficeOptionsButton" Click="OfficeOptionsButton_Click" Content="Office seçenekleri"
-                                Height="58" Visibility="Collapsed" Margin="0,0,0,8"/>
+                                MinHeight="58" Visibility="Collapsed" Margin="0,0,0,8"/>
                     </WrapPanel>
 
                     <StackPanel Grid.Row="4">
@@ -221,68 +245,35 @@
                             </StackPanel>
                         </Border>
 
-                        <Border x:Name="SiteBanner" Margin="0,24,0,0" CornerRadius="12"
-                                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Padding="20,12"
-                                Background="{DynamicResource BannerBrush}">
-                            <Grid x:Name="BannerGrid">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition x:Name="BannerLogoColumn" Width="430"/>
-                                    <ColumnDefinition x:Name="BannerDividerColumn" Width="1"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition x:Name="BannerButtonColumn" Width="250"/>
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <!-- Preserve the logo’s shape inside the uniformly fitted surface. -->
-                                <Viewbox x:Name="LogoBox" MaxWidth="400" MaxHeight="75" HorizontalAlignment="Left"
-                                         Stretch="Uniform" StretchDirection="DownOnly">
-                                    <Grid Width="400" Height="75">
-                                        <Image x:Name="SiteLogo" Source="Assets/SiteLogo-light.png" Stretch="Uniform"/>
-                                        <Rectangle x:Name="LogoLightLetters" Fill="#F3F7FF" Visibility="Collapsed">
-                                            <Rectangle.OpacityMask><ImageBrush ImageSource="Assets/SiteLogo-light.png" Stretch="Uniform"/></Rectangle.OpacityMask>
-                                            <Rectangle.Clip><RectangleGeometry Rect="0,0,300,75"/></Rectangle.Clip>
-                                        </Rectangle>
-                                    </Grid>
-                                </Viewbox>
-                                <Border x:Name="BannerDivider" Grid.Column="1" Background="{DynamicResource BorderBrush}"/>
-                                <TextBlock x:Name="PromotionText" Grid.Column="2" Text="Windows rehberleri ve ücretsiz araçlar"
-                                           Foreground="{DynamicResource MutedBrush}" FontSize="18" Margin="24,0"
-                                           VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                <Button x:Name="VisitSiteButton" Grid.Column="3" Content="↗  Siteyi ziyaret et" FontSize="20"
-                                        MinHeight="48" Foreground="{DynamicResource Accent2Brush}" BorderBrush="{DynamicResource AccentBrush}"
-                                        Background="Transparent" Click="VisitSiteButton_Click"/>
-                            </Grid>
-                        </Border>
                     </StackPanel>
 
-                    <!-- No elastic spacer: footer always follows the site banner. -->
-                    <Grid x:Name="FooterGrid" Grid.Row="5" Margin="0,18,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <Button x:Name="UpdateButton" Content="Güncellemeleri kontrol et" Click="UpdateButton_Click"/>
-                        <TextBlock x:Name="UpdateStatus" Grid.Column="1" Margin="12,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                        <Button x:Name="AboutButton" Grid.Column="2" Content="Hakkında" Click="AboutButton_Click"
-                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Accent2Brush}" Padding="0" FontSize="17"/>
-                        <TextBlock x:Name="FooterText" Visibility="Collapsed" Text="" FontSize="17" Foreground="{DynamicResource MutedBrush}"/>
-                    </Grid>
-
                     <StackPanel Visibility="Collapsed">
-                        <TextBlock x:Name="ThemeLabel"/><TextBlock x:Name="InterfaceLanguageLabel"/>
                         <TextBlock x:Name="SelectionHeading"/><TextBlock x:Name="DownloadHeading"/>
                         <TextBlock x:Name="ProductInfoText"/>
                     </StackPanel>
                 </Grid>
             </Border>
-    </local:ViewportFitDecorator>
+        </local:ViewportFitDecorator>
+
+        <Border x:Name="DeveloperStatusBar" Grid.Row="1" MinHeight="34" Padding="16,7"
+                Background="{DynamicResource BgBrush}" BorderThickness="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="DeveloperStatusText" Text="Geliştirici: Bünyamin KAYA"
+                           FontSize="13" FontWeight="Normal" Foreground="{DynamicResource MutedBrush}"
+                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBlock x:Name="DeveloperSiteText" Grid.Column="1" FontSize="13"
+                           FontWeight="Normal" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center">
+                    <Hyperlink x:Name="DeveloperSiteLink" NavigateUri="https://bunyaminkaya.com/"
+                               RequestNavigate="DeveloperSiteLink_RequestNavigate"
+                               Foreground="{DynamicResource MutedBrush}" TextDecorations="Underline">
+                        <Run Text="https://bunyaminkaya.com"/>
+                    </Hyperlink>
+                </TextBlock>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

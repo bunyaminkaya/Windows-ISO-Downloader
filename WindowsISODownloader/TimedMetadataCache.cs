@@ -5,6 +5,7 @@ internal sealed class TimedMetadataCache
     private readonly TimeSpan _ttl;
     private readonly Func<DateTime> _clock;
     internal TimedMetadataCache(TimeSpan? ttl = null, Func<DateTime>? clock = null) { _ttl = ttl ?? TimeSpan.FromMinutes(5); _clock = clock ?? (() => DateTime.UtcNow); }
+    internal void Invalidate(string key) { lock (_entries) _entries.Remove(key); }
     internal async Task<T> GetAsync<T>(string key, Func<Task<T>> fetch, CancellationToken token)
     {
         Task<object> task;

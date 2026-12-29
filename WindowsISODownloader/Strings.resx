@@ -172,7 +172,7 @@
     <value>E-posta: </value>
   </data>
   <data name="Text_628f63a67cbb" xml:space="preserve">
-    <value>Yeni sürümü doğrula</value>
+    <value>Yeni sürümü indir ve yükle</value>
   </data>
   <data name="Text_629f75d4a6aa" xml:space="preserve">
     <value>Paket varsayılanı</value>
@@ -199,7 +199,7 @@
     <value>PowerToys sürümü alınamadı: </value>
   </data>
   <data name="Text_6a418377458f" xml:space="preserve">
-    <value>Güncelleme paketi doğrulanıyor; kurulmayacak.</value>
+    <value>Güncelleme paketi ve yayıncı imzası doğrulanıyor…</value>
   </data>
   <data name="Text_6a9084025c4b" xml:space="preserve">
     <value>Klasörü aç</value>
@@ -691,5 +691,53 @@
   </data>
   <data name="AboutTunvek" xml:space="preserve">
     <value>Tunvek Ücretsiz VPN: Engellenen Sitelere Erişmenin Pratik Yolu</value>
+  </data>
+  <data name="AboutUupStudioShort" xml:space="preserve">
+    <value>UUP Studio</value>
+  </data>
+  <data name="AboutUupStudioDescription" xml:space="preserve">
+    <value>UUP dump üzerindeki Windows sürümlerini bulur, indirir ve ISO’ya dönüştürür.</value>
+  </data>
+  <data name="AboutTunvekShort" xml:space="preserve">
+    <value>Tunvek</value>
+  </data>
+  <data name="AboutTunvekDescription" xml:space="preserve">
+    <value>Cloudflare WARP bağlantısını tek ekrandan başlatıp yönetir.</value>
+  </data>
+  <data name="AboutDnsHubShort" xml:space="preserve">
+    <value>DNS Hub</value>
+  </data>
+  <data name="AboutDnsHubDescription" xml:space="preserve">
+    <value>DNS sunucularının hızını test eder, seçtiğinizi tek tıkla uygular.</value>
+  </data>
+  <data name="AboutDriverBackupShort" xml:space="preserve">
+    <value>Sürücü Yedekleme</value>
+  </data>
+  <data name="AboutDriverBackupDescription" xml:space="preserve">
+    <value>Windows sürücülerini klasör ya da ZIP olarak yedekler ve geri yükler.</value>
+  </data>
+  <data name="AboutOpenPage" xml:space="preserve">
+    <value>Sayfayı aç</value>
+  </data>
+  <data name="UpdateDownloading" xml:space="preserve">
+    <value>Yeni sürüm indiriliyor…</value>
+  </data>
+  <data name="UpdateInstalling" xml:space="preserve">
+    <value>Doğrulama tamamlandı. Program yeniden başlatılacak…</value>
+  </data>
+  <data name="UpdateCancelled" xml:space="preserve">
+    <value>Güncelleme iptal edildi. Mevcut sürüm korundu.</value>
+  </data>
+  <data name="UpdateSignatureRequired" xml:space="preserve">
+    <value>Güvenli otomatik kurulum için doğrulanmış yayın imzası gerekiyor. İmzalı yayın paketi veya kurulumda sabitlenmiş yayın anahtarı kullanılmalıdır. İmzasız paket kurulmadı.</value>
+  </data>
+  <data name="UpdateSignatureInvalid" xml:space="preserve">
+    <value>Yayın imzası geçersiz. Güncelleme kurulmadı.</value>
+  </data>
+  <data name="UpdateInstallPath" xml:space="preserve">
+    <value>Otomatik güncelleme, özgün Windows ISO Downloader.exe dosyasının yazılabilir, yerel NTFS klasöründe çalışmasını gerektirir. Ağ yolu ve yönlendirilmiş klasör desteklenmez.</value>
+  </data>
+  <data name="UpdateCompleted" xml:space="preserve">
+    <value>Güncelleme başarıyla tamamlandı. Yüklü sürüm: </value>
   </data>
 </root>
