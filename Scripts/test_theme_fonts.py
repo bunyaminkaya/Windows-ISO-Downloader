@@ -38,7 +38,7 @@ fonts=sorted((root/"Assets/Fonts").glob("*.ttf"))
 assert len(fonts)==4
 assert all(p.relative_to(root).as_posix() in res for p in fonts)
 assert "Assets/Fonts/OFL.txt" in res and "SIL OPEN FONT LICENSE" in (root/"Assets/Fonts/OFL.txt").read_text()
-assert "INTER-OFL.txt" in (root/"Kurulum.ps1").read_text(encoding="utf-8-sig")
+assert "WindowsISODownloader.INTER-OFL.txt" in (root/"WindowsISODownloader.csproj").read_text(encoding="utf-8-sig")
 # Quantitative contrast against both existing dark/light palettes.
 theme=(root/"App.xaml.cs").read_text()
 pairs=dict((k,(d,l)) for k,d,l in re.findall(r'Set\("([^"]+)", dark \? "(#[0-9A-Fa-f]{6})" : "(#[0-9A-Fa-f]{6})"\)',theme))

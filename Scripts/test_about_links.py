@@ -41,6 +41,7 @@ assert "AdaptiveWindow.Attach(this" in code and "centerOwner: true" in code
 scroll=xaml.find(".//w:ScrollViewer",ns)
 assert scroll is not None and scroll.get("HorizontalScrollBarVisibility")=="Disabled"
 assert not any(b.get(xname)=="CloseButton" for b in scroll.iter())
-assert xaml.find(".//w:Button",ns).get(xname)=="CloseButton"
+assert any(b.get(xname)=="CloseButton" for b in xaml.findall(".//w:Button",ns))
+assert any(b.get(xname)=="LicensesButton" for b in scroll.iter())
 assert "DynamicResource Accent2Brush" in (root/"AboutWindow.xaml").read_text()
 print("PASS: exact four screenshot descriptions, order, Open page links, TR/EN, original article and contact links.")
