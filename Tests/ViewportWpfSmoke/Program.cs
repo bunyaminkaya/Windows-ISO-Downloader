@@ -398,19 +398,39 @@ internal static class Program
         CheckSurface(officeButton,"ButtonSurface","ButtonContent");
         Console.WriteLine("PASS: packaged Inter with Turkish glyphs, speed text, shared vector chevron, both tab states/themes, About descriptions.");
         // Drive the real queue pump with gated fake resolvers. No network or disk download is made.
-        TestQueue(manager, assembly, Ensure);
+        TestQueue(window, manager, assembly, Ensure);
         manager.Close();
         Console.WriteLine("PASS: download manager XAML constructed and arranged without active downloads.");
         app.Shutdown();
     }
-    private static void TestQueue(Window manager, Assembly assembly, Action<bool,string> ensure)
+    private static void TestQueue(MainWindow owner, Window manager, Assembly assembly, Action<bool,string> ensure)
     {
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var jobs = (System.Collections.IList)typeof(DownloadManagerWindow).GetField("_jobs", flags)!.GetValue(manager)!;
+        var describe=typeof(DownloadManagerWindow).GetMethod("DescribeDownloadFailure",BindingFlags.Static|BindingFlags.NonPublic)!;
+        string Explain(Exception ex)=>(string)describe.Invoke(null,new object[]{ex})!;
+        var langIsEn=typeof(App).GetProperty("Language",BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)?.ToString()=="en";
+        ensure(Explain(new System.IO.IOException("test",unchecked((int)0x80070070))).Contains(langIsEn?"disk":"Disk"),"Missing disk diagnostic");
+        ensure(Explain(new System.IO.IOException("https://example.com/?secret=never-disclose",unchecked((int)0x80070020))).Contains(langIsEn?"another":"başka"),"Missing lock diagnostic");
+        ensure(!Explain(new System.IO.IOException("https://example.com/?secret=never-disclose")).Contains("never-disclose"),"Diagnostic leaked raw exception");
         var jobType = assembly.GetType("WindowsISODownloader.ManagedJob", true)!;
         var selectionType = assembly.GetType("WindowsISODownloader.ManagedSelection", true)!;
         var state = jobType.GetProperty("State", flags)!;
         var pump = typeof(DownloadManagerWindow).GetMethod("Pump", flags)!;
+        var enqueue = typeof(DownloadManagerWindow).GetMethod("EnqueueCaptured", flags)!;
+        typeof(MainWindow).GetField("_downloadManager", flags)!.SetValue(owner, manager);
+        var mainPause = (Button)owner.FindName("CancelButton");
+        var mainDownload = (Button)owner.FindName("DownloadButton");
+        var mainStatus = (TextBlock)owner.FindName("StatusText");
+        var mainShortcut = (Button)owner.FindName("DownloadsShortcutButton");
+        var mainVersion = (ComboBox)owner.FindName("VersionCombo");
+        if (mainVersion.SelectedItem == null)
+        {
+            mainVersion.Items.Add(new ComboBoxItem { Content="25H2", Tag="Latest" });
+            mainVersion.SelectedIndex=mainVersion.Items.Count-1;
+        }
+        var lang = typeof(App).GetProperty("Language", BindingFlags.Static|BindingFlags.NonPublic)!.GetValue(null)?.ToString();
+        bool en = lang == "en";
         var stop = typeof(DownloadManagerWindow).GetMethod("StopForExit", flags)!;
         var queue = (System.Windows.Controls.ListBox)manager.FindName("QueueList");
         var oldContext = SynchronizationContext.Current;
@@ -420,10 +440,9 @@ internal static class Program
         object Add(int i)
         {
             Func<CancellationToken, Task<Uri>> resolve = token => { calls[i]++; return gates[i].Task.WaitAsync(token); };
-            object selection = Activator.CreateInstance(selectionType, flags, null, new object[]{"Windows 11","25H2","x64","Turkish",resolve}, null)!;
+            object selection = Activator.CreateInstance(selectionType, flags, null, new object[]{i==1?"Windows 10":"Windows 11",i==1?"22H2":"25H2","x64","Turkish",resolve}, null)!;
             string target = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wid-queue-" + Guid.NewGuid().ToString("N") + ".iso");
-            object job = Activator.CreateInstance(jobType, flags, null, new object[]{selection,target,0L,false},null)!;
-            jobs.Add(job); return job;
+            return enqueue.Invoke(manager, new object[]{selection,target,0L,false})!;
         }
         string State(object job) => state.GetValue(job)!.ToString()!;
         void Wait(Func<bool> condition, string reason)
@@ -442,16 +461,34 @@ internal static class Program
             pump.Invoke(manager, null);
             ensure(State(one)=="Running" && State(two)=="Running" && State(three)=="Queued" && calls.SequenceEqual(new[]{1,1,0}),
                 "Queue exceeded 2 active jobs or did not start in order");
+            ensure(mainDownload.IsEnabled && ((ComboBox)owner.FindName("ProductCombo")).IsEnabled &&
+                ((ComboBox)owner.FindName("ArchitectureCombo")).IsEnabled && mainShortcut.Content.ToString()!.Contains("(3)"),
+                "Main screen cannot select or add another ISO while jobs are active");
             queue.SelectedItem=one;
-            ((Button)manager.FindName("PauseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ensure(mainPause.IsEnabled && mainPause.Content.ToString()==(en?"Pause":"Duraklat"), "Main pause action missing");
+            mainPause.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Wait(()=>State(one)=="Paused" && State(two)=="Running" && State(three)=="Running", "Pause did not release slot for third job");
             ensure(calls.SequenceEqual(new[]{1,1,1}), "Queued job resolved prematurely or twice");
-            gates[1].SetException(new System.IO.IOException("Synthetic resolver failure"));
+            ensure(mainPause.IsEnabled && mainPause.Content.ToString()==(en?"Resume":"Devam et") &&
+                mainStatus.Text.Contains(en?"Paused":"Duraklatıldı"), "Main pause was displayed as cancellation or disabled resume");
+            ensure(((Button)manager.FindName("PauseButton")).Content.ToString()==(en?"Resume":"Devam et"), "Manager did not share pause/resume state");
+            var denialType = assembly.GetType("WindowsISODownloader.MicrosoftLinkRejectedException", true)!;
+            var rejection = (Exception)Activator.CreateInstance(denialType, flags, null, new object?[]{"Sentinel", null}, null)!;
+            ensure(Explain(rejection).Contains("Sentinel"), "Missing provider refusal diagnostic");
+            gates[1].SetException(rejection);
             Wait(()=>State(two)=="Failed", "Failed resolver did not mark job failed");
+            queue.SelectedItem=two;
+            ensure(((Button)manager.FindName("OfficialPageButton")).Visibility == Visibility.Visible, "Official page action missing after denial");
             queue.SelectedItem=one;
-            ((Button)manager.FindName("ResumeButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            mainPause.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Wait(()=>State(one)=="Running", "Paused job did not resume");
             ensure(calls.SequenceEqual(new[]{2,1,1}), "Resume must resolve a fresh link");
+            ensure(mainPause.Content.ToString()==(en?"Pause":"Duraklat"), "Resumed job did not restore Pause caption");
+            queue.SelectedItem=three;
+            ((Button)manager.FindName("PauseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(()=>State(three)=="Paused", "Manager same-button pause failed");
+            ((Button)manager.FindName("PauseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(()=>State(three)=="Running", "Manager same-button resume failed");
             queue.SelectedItem=two;
             ((Button)manager.FindName("RemoveButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             ensure(jobs.Count==2 && !jobs.Contains(two), "Failed job could not be removed");
@@ -462,7 +499,7 @@ internal static class Program
             Wait(()=>jobs.Cast<object>().All(j=>State(j) is not ("Running" or "Stopping")), "Queue did not cancel all active jobs during exit");
             SynchronizationContext.SetSynchronizationContext(oldContext);
         }
-        Console.WriteLine("PASS: real queue max concurrency, wait order, pause/release slot, failure, resume, remove, exit cancellation.");
+        Console.WriteLine("PASS: shared main/manager queue, direct second-download availability, same-button pause/resume, two slots, wait order, failure, remove, exit cancellation.");
     }
 
 }
