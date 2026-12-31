@@ -10,6 +10,32 @@ if(args.Length==2 && args[0]=="--resolve-products") {
     }
     System.IO.File.WriteAllText(args[1],System.Text.Json.JsonSerializer.Serialize(resolved,new System.Text.Json.JsonSerializerOptions{WriteIndented=true}));Console.WriteLine($"PASS: {resolved.Count} official product selections resolved from live metadata; no installer downloaded.");return;
 }
+// Optional real Windows checks. Neither downloads media nor runs files from an ISO.
+if (args.SequenceEqual(new[] { "--native-hardware" }))
+{
+    var h = await SystemCompatibility.ReadAsync();
+    var rows = SystemCompatibility.BuildComparisonRows(h, false);
+    if (rows.Count != 13 || (h.Cores <= 0 && h.RamBytes <= 0 && h.DiskBytes <= 0))
+        throw new IOException("Hardware readings unavailable; investigate permissions or CIM.");
+    foreach (var (name, cells) in new[] {
+        ("Windows 10", rows.Select(r=>r.Windows10)), ("Windows 11", rows.Select(r=>r.Windows11)),
+        ("Windows Server 2025", rows.Select(r=>r.WindowsServer)) })
+        Console.WriteLine($"{name}: {cells.Count(c=>c.State==CheckState.Pass)} pass, {cells.Count(c=>c.State==CheckState.Fail)} fail, {cells.Count(c=>c.State==CheckState.Review)} review.");
+    Console.WriteLine("PASS: native hardware query completed; review results are not compatibility failures.");
+    return;
+}
+if (args.Length == 2 && args[0] == "--native-iso")
+{
+    string path = Path.GetFullPath(args[1]);
+    var before = new FileInfo(path); long size = before.Length; DateTime written = before.LastWriteTimeUtc;
+    var (container, editions) = await IsoMetadata.AnalyzeAsync(path);
+    var after = new FileInfo(path);
+    if (editions.Count == 0 || editions.Any(e=>string.IsNullOrWhiteSpace(e.Architecture) || string.IsNullOrWhiteSpace(e.Build)) ||
+        after.Length != size || after.LastWriteTimeUtc != written)
+        throw new IOException("ISO metadata incomplete or file changed.");
+    Console.WriteLine($"PASS: native read-only {container}, {editions.Count} edition(s); build and architecture read; ISO size and timestamp unchanged.");
+    return;
+}
 static void Check(bool value, string message) { if (!value) throw new Exception(message); }
 foreach (var release in new[] { "2025", "2022", "2019", "2016", "2012R2", "2012" })
 {

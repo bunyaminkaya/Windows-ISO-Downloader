@@ -83,8 +83,10 @@ internal static class DownloadTests
         gate.SetResult(42);
         Check(await first == 42 && await second == 42 && fetches == 1, "Concurrent cache lookup was duplicated");
         Check(await cache.GetAsync("shared", () => Task.FromResult(99), default) == 42, "Cached result not reused");
-        now = now.AddMinutes(6);
-        Check(await cache.GetAsync("shared", () => Task.FromResult(99), default) == 99, "Expired metadata not refreshed");
+        now = now.AddMinutes(5);
+        Check(await cache.GetAsync("shared", () => Task.FromResult(99), default) == 99, "Expired metadata not refreshed at TTL boundary");
+        cache.Invalidate("shared");
+        Check(await cache.GetAsync("shared", () => Task.FromResult(100), default) == 100, "Manual refresh ignored");
         failed = false;
         try {await cache.GetAsync<int>("failure", () => Task.FromException<int>(new IOException("mock")), default);} catch(IOException) {failed=true;}
         Check(failed && await cache.GetAsync("failure", () => Task.FromResult(7), default) == 7, "Failed metadata was retained");
