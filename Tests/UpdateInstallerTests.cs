@@ -116,11 +116,34 @@ internal static class UpdateInstallerTests
             LegacyPackageCleanup.ArchiveKnownFiles(root,stage4);
             Check(File.Exists(Path.Combine(root,"personal.iso")) && File.ReadAllText(Path.Combine(root,"CLI-KILAVUZ.md"))=="user notes","User files not touched");
             Check(File.ReadAllText(Path.Combine(root,"Fido.ps1"))=="old Fido.ps1","Unknown Fido not archived");
-            // Known script bytes from the embedded source are movable after commit.
-            using(var embedded=typeof(RuntimeInfo).Assembly.GetManifestResourceStream("WindowsISODownloader.Fido.ps1")!)
-            using(var file=File.Create(Path.Combine(root,"Fido.ps1"))) embedded.CopyTo(file);
+            // Test the historical allow-list against immutable historical bytes,
+            // not today's embedded Fido (which changes as the resolver evolves).
+            const string knownHash="07b0844f684b85dae2a7e3ca47a5a3911d9166f1a820a782eca8df27ece59edb";
+            using var fixture=typeof(UpdateInstallerTests).Assembly.GetManifestResourceStream("WindowsISODownloader.Tests.Fido-Legacy-Verified.base64")
+                ?? throw new InvalidOperationException("Verified legacy Fido fixture missing");
+            using var reader=new StreamReader(fixture);
+            byte[] legacyBytes=Convert.FromBase64String(reader.ReadToEnd());
+            string legacyPath=Path.Combine(root,"Fido.ps1");
+            string archivedPath=Path.Combine(stage4,"legacy-files","Fido.ps1");
+            File.WriteAllBytes(legacyPath,legacyBytes);
+            Check(UpdatePackage.HashFile(legacyPath).Equals(knownHash,StringComparison.OrdinalIgnoreCase),"Legacy fixture matches verified historical SHA-256");
+            // An original file altered by the user is not a recognized sidecar.
+            File.AppendAllText(legacyPath,"\n# user change");
             LegacyPackageCleanup.ArchiveKnownFiles(root,stage4);
-            Check(!File.Exists(Path.Combine(root,"Fido.ps1")) && File.Exists(Path.Combine(stage4,"legacy-files","Fido.ps1")),"Known Fido archived, not deleted");
+            Check(File.Exists(legacyPath) && !File.Exists(archivedPath),"Modified legacy Fido preserved");
+            File.WriteAllBytes(legacyPath,legacyBytes);
+            string commitMarker=Path.Combine(stage4,"committed");
+            File.Delete(commitMarker);
+            LegacyPackageCleanup.ArchiveKnownFiles(root,stage4);
+            Check(File.Exists(legacyPath) && !File.Exists(archivedPath),"Known Fido preserved before commit");
+            File.WriteAllText(commitMarker,"fixture");
+            LegacyPackageCleanup.ArchiveKnownFiles(root,stage4);
+            Check(!File.Exists(legacyPath) && File.Exists(archivedPath),"Known Fido archived, not deleted");
+            Check(File.ReadAllBytes(archivedPath).SequenceEqual(legacyBytes),"Archived Fido is byte-for-byte recoverable");
+            File.WriteAllText(legacyPath,"new user file with the same name");
+            LegacyPackageCleanup.ArchiveKnownFiles(root,stage4);
+            Check(File.ReadAllText(legacyPath)=="new user file with the same name" && File.ReadAllBytes(archivedPath).SequenceEqual(legacyBytes),"Repeated cleanup preserves both user file and archived original");
+            Console.WriteLine("PASS: fixed historical Fido fixture, pre-commit protection, modified file retention, and exact recoverable archive.");
             Console.WriteLine("PASS: RSA trust, identity, archive path constraints, exact backups, atomic file replacement, full and partial rollback.");
         }
         finally { Directory.Delete(sandbox,true); }

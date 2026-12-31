@@ -43,6 +43,37 @@ internal static class WindowsMediaTests
         Check(!WindowsMediaCatalog.IsMicrosoftIsoUrl(new Uri("https://microsoft.com.evil.test/file.iso")),"No lookalike domain");
         Check(!WindowsMediaCatalog.IsMicrosoftIsoUrl(new Uri("https://download.microsoft.com:444/file.iso")),"No nonstandard port");
         Check(!WindowsMediaCatalog.IsMicrosoftIsoUrl(new Uri("https://user@download.microsoft.com/file.iso")),"No userinfo");
+        Check(WindowsMediaCatalog.SafeMediaName(new Uri(root+"Win11_26H2_Turkish_x64.iso?token=secret"))=="Win11_26H2_Turkish_x64.iso","Diagnostic excludes signed query");
+        Check(WindowsMediaCatalog.SafeMediaName(new Uri(root+"bad%20file.iso?token=secret"))=="unknown.iso","Diagnostic rejects arbitrary filenames");
+        Check(MicrosoftLinkRejectedException.Detect("Error: Sentinel marked this request as rejected.") == "Sentinel", "Sentinel classification");
+        Check(MicrosoftLinkRejectedException.Detect("message code 715-123130") == "715-123130", "Provider error code classification");
+        Check(MicrosoftLinkRejectedException.Detect("HTTP 403 Forbidden") == "HTTP 403", "Explicit HTTP 403 classification");
+        Check(MicrosoftLinkRejectedException.Detect("(429) Too Many Requests") == "HTTP 429", "Explicit HTTP 429 classification");
+        Check(MicrosoftLinkRejectedException.Detect("HTTP 4030; ordinary file failure") == null, "No false positive");
+        var now = new DateTimeOffset(2026,12,31,12,0,0,TimeSpan.Zero);
+        var gate = new MicrosoftLinkRequestGate(() => now);
+        var fixture = new Uri(root + "Win10_22H2_Turkish_x64v1.iso");
+        int calls = 0;
+        Task<Uri> Denied(CancellationToken _) { calls++; return Task.FromException<Uri>(new MicrosoftLinkRejectedException("Sentinel")); }
+        Task<Uri> Allowed(CancellationToken _) { calls++; return Task.FromResult(fixture); }
+        void MustDecline(Func<CancellationToken,Task<Uri>> resolver) {
+            try { gate.RunAsync(resolver, default).GetAwaiter().GetResult(); }
+            catch (MicrosoftLinkRejectedException e) { Check(e.Code == "Sentinel" && e.RetryAfter == now + MicrosoftLinkRequestGate.Cooldown, "Same refusal and cooldown"); return; }
+            throw new Exception("Provider refusal not propagated");
+        }
+        MustDecline(Denied);
+        MustDecline(Allowed);
+        Check(calls == 1, "No resolver called during cooldown");
+        now += MicrosoftLinkRequestGate.Cooldown;
+        Check(gate.RunAsync(Allowed, default).GetAwaiter().GetResult() == fixture && calls == 2, "Explicit retry after local cooldown");
+        var serialized = new MicrosoftLinkRequestGate();
+        var firstReady = new TaskCompletionSource<Uri>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool secondStarted = false;
+        var first = serialized.RunAsync(ct => firstReady.Task.WaitAsync(ct), default);
+        var second = serialized.RunAsync(_ => { secondStarted = true; return Task.FromResult(fixture); }, default);
+        Check(!secondStarted, "Second resolver waits until first completes");
+        firstReady.SetResult(fixture);
+        Check(first.GetAwaiter().GetResult() == fixture && second.GetAwaiter().GetResult() == fixture && secondStarted, "Serialized resolvers released in order");
         Console.WriteLine($"PASS: {count} Windows media catalog/architecture/identity checks.");
     }
 }
