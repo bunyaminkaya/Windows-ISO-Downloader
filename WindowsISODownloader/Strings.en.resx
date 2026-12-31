@@ -740,4 +740,13 @@
   <data name="UpdateCompleted" xml:space="preserve">
     <value>Update completed successfully. Installed version: </value>
   </data>
+  <data name="UpdateRateLimited" xml:space="preserve">
+    <value>GitHub is temporarily limiting requests. Please try again later. Update status could not be verified.</value>
+  </data>
+  <data name="UpdateInvalidRelease" xml:space="preserve">
+    <value>A trusted stable release could not be verified. No update was installed.</value>
+  </data>
+  <data name="UpdateCheckUnavailable" xml:space="preserve">
+    <value>Update information could not be verified. Check your internet connection and try again later.</value>
+  </data>
 </root>

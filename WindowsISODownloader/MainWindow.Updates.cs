@@ -10,6 +10,8 @@ public partial class MainWindow
     private bool _checkingUpdate, _installingUpdate, _updateHandoff;
     private CancellationTokenSource? _updateCancellation;
     private int? _updatePercent;
+    private long _nextUpdateCheck;
+    private string? _updateCheckError;
     internal bool UpdateInstallBusy => _installingUpdate;
     private bool OtherOperationsBusy => _cancel!=null || _resultActions>0 || ManagedDownloadsBusy;
     private Window UpdateOwner => _settingsWindow is { IsVisible:true } settings ? settings : this;
@@ -17,19 +19,32 @@ public partial class MainWindow
     private async Task CheckUpdateMetadataAsync(bool manual)
     {
         if (_checkingUpdate) return;
+        // Coalesce the startup check and repeated button presses. A failed check
+        // never becomes a "current version" result.
+        if (Environment.TickCount64 < _nextUpdateCheck)
+        {
+            if (manual && _updateCheckError != null) SetUpdateStatus(_updateCheckError);
+            else if (manual && _availableUpdate == null) SetUpdateStatus("Text_1a24cc9dedd3");
+            return;
+        }
         _checkingUpdate=true; RefreshSettingsState();
         try
         {
-            using var j=await AdditionalCatalog.GetJsonAsync(DownloadClient,"https://api.github.com/repos/"+UpdateMetadata.Repository+"/releases/latest",CancellationToken.None);
-            _availableUpdate=UpdateMetadata.Parse(j.RootElement,UpdatePackage.ArchitectureName,new Version(RuntimeInfo.Version),UpdatePublicKey.Embedded().IsConfigured);
+            _availableUpdate = await UpdateDiscovery.CheckAsync(DownloadClient,
+                UpdatePackage.ArchitectureName, new Version(RuntimeInfo.Version),
+                UpdatePublicKey.Embedded(), CancellationToken.None);
+            _updateCheckError=null;
+            _nextUpdateCheck=Environment.TickCount64+30_000;
             if (_availableUpdate==null) SetUpdateStatus(manual?"Text_1a24cc9dedd3":null);
             else SetUpdateStatus("Text_3c6577b3d64d",prefix:_availableUpdate.Tag);
         }
         catch(Exception ex)
         {
             _availableUpdate=null;
-            if(manual)SetUpdateStatus("Text_3de184e0aee9",suffix:ex.Message);
-            else App.WriteCrash("Update check: "+ex.Message);
+            _updateCheckError=ex is UpdateDiscovery.Unavailable unavailable ? unavailable.ResourceKey : "UpdateCheckUnavailable";
+            _nextUpdateCheck=Environment.TickCount64+60_000;
+            if(manual) SetUpdateStatus(_updateCheckError);
+            else App.WriteCrash("Update check: "+ex.GetType().Name);
         }
         finally { _checkingUpdate=false; RefreshSettingsState(); }
     }

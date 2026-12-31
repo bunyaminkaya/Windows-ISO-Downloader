@@ -740,4 +740,13 @@
   <data name="UpdateCompleted" xml:space="preserve">
     <value>Güncelleme başarıyla tamamlandı. Yüklü sürüm: </value>
   </data>
+  <data name="UpdateRateLimited" xml:space="preserve">
+    <value>GitHub geçici olarak istekleri sınırlıyor. Lütfen bir süre sonra tekrar deneyin. Güncelleme durumu doğrulanamadı.</value>
+  </data>
+  <data name="UpdateInvalidRelease" xml:space="preserve">
+    <value>Güvenilir ve kararlı yayın bilgisi doğrulanamadı. Güncelleme yapılmadı.</value>
+  </data>
+  <data name="UpdateCheckUnavailable" xml:space="preserve">
+    <value>Güncelleme bilgisi doğrulanamadı. İnternet bağlantınızı kontrol edip bir süre sonra yeniden deneyin.</value>
+  </data>
 </root>

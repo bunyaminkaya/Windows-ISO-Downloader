@@ -27,7 +27,7 @@ function Get-BuildSourceFiles([string]$SourceRoot) {
         'DownloadManagerWindow.xaml', 'DownloadManagerWindow.xaml.cs',
         'SettingsWindow.xaml', 'SettingsWindow.xaml.cs', 'MainWindow.Settings.cs',
         'SystemToolsWindow.xaml', 'SystemToolsWindow.xaml.cs', 'WindowsToolProcess.cs', 'IsoMetadata.cs',
-        'SystemCompatibility.cs', 'ParallelRangeDownload.cs', 'UpdateInstaller.cs', 'UpdateTransaction.cs', 'UpdatePackage.cs', 'UpdateTrust.json', 'LegacyPackageCleanup.cs', 'Strings.resx', 'Strings.en.resx',
+        'SystemCompatibility.cs', 'ParallelRangeDownload.cs', 'UpdateInstaller.cs', 'UpdateTransaction.cs', 'UpdatePackage.cs', 'UpdateDiscovery.cs', 'UpdateMetadata.cs', 'UpdateTrust.json', 'LegacyPackageCleanup.cs', 'Strings.resx', 'Strings.en.resx',
         'Fido.ps1', 'FIDO-LICENSE.txt', 'Office-Kur.template.ps1')
     foreach ($node in $definition.SelectNodes('/Project/PropertyGroup/ApplicationManifest | /Project/PropertyGroup/ApplicationIcon | /Project/ItemGroup/Resource[@Include] | /Project/ItemGroup/EmbeddedResource[@Include]')) {
         $relative = if ($node.HasAttribute('Include')) { $node.GetAttribute('Include') } else { $node.InnerText }

@@ -65,7 +65,10 @@ internal static class UpdateMetadata
         Uri? sig = signature.ValueKind == JsonValueKind.Undefined ? null : ExactAssetUrl(signature,tag,signature.GetProperty("name").GetString()!);
         return new(tag,version,page,url,size,digest,checksums,architecture,name,sig);
     }
-    internal static string ReadChecksum(string text,string file)
+    internal static string ReadChecksum(string text,string file) =>
+        TryReadChecksum(text,file) ?? throw new ArgumentException(UiText.T("Error_43051911cf9c"));
+
+    internal static string? TryReadChecksum(string text,string file)
     {
         var matches = new List<string>();
         foreach (var line in text.Split('\n'))
@@ -74,7 +77,7 @@ internal static class UpdateMetadata
             if (parts.Length == 2 && parts[1].TrimStart('*') == file)
                 matches.Add(DownloadSafety.ParseSha256(parts[0]) ?? throw new ArgumentException("Missing SHA-256."));
         }
-        if (matches.Count != 1) throw new ArgumentException(UiText.T("Error_43051911cf9c"));
-        return matches[0];
+        if (matches.Count > 1) throw new ArgumentException(UiText.T("Error_43051911cf9c"));
+        return matches.Count == 1 ? matches[0] : null;
     }
 }
