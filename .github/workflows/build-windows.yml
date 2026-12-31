@@ -58,6 +58,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Theme/font checks failed.' }
           python Scripts/test_stage1.py
           if ($LASTEXITCODE -ne 0) { throw 'Stage 1 source checks failed.' }
+          python Scripts/test_download_workflow.py
+          if ($LASTEXITCODE -ne 0) { throw 'Shared download workflow checks failed.' }
           python Scripts/test_single_exe.py
           if ($LASTEXITCODE -ne 0) { throw 'Single EXE source checks failed.' }
           python Scripts/test_auto_update.py
