@@ -1,0 +1,162 @@
+name: Publish verified 3.6.18 HTTP 403 correction
+on:
+  push:
+    branches: [publish-3.6.18-403-fix]
+    paths: ['.github/workflows/publish-3618-ratefix.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: wid-release-3618-replacement
+  cancel-in-progress: false
+jobs:
+  replace:
+    if: github.repository == 'bunyaminkaya/Windows-ISO-Downloader' && github.ref == 'refs/heads/publish-3.6.18-403-fix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: bunyaminkaya/Windows-ISO-Downloader
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d0f89859eaa0048985e710c21ce303c2fa608c5e
+          persist-credentials: false
+      - name: Verify tested CI identity and download exact artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d0f89859eaa0048985e710c21ce303c2fa608c5e
+          gh run view 52991860491 --json headSha,status,conclusion > "$RUNNER_TEMP/run.json"
+          jq -e '.headSha=="d0f89859eaa0048985e710c21ce303c2fa608c5e" and .status=="completed" and .conclusion=="success"' "$RUNNER_TEMP/run.json"
+          mkdir -p "$RUNNER_TEMP/artifacts" "$RUNNER_TEMP/new" "$RUNNER_TEMP/backup"
+          gh run download 52991860491 --dir "$RUNNER_TEMP/artifacts" --name Windows-ISO-Downloader-win-x64 --name Windows-ISO-Downloader-win-arm64
+          git archive --format=zip -o "$RUNNER_TEMP/new/Windows-ISO-Downloader-V3.6.18-Kaynak.zip" HEAD
+      - name: Verify four independent publisher signatures and exact binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYVERIFY'
+          import base64, hashlib, hmac, json, os, pathlib, shutil, struct, zipfile
+          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          out=tmp/'new'
+          records={'Windows-ISO-Downloader-win-arm64.zip': {'arch': 'arm64', 'compat': False, 'size': 64154925, 'sha': '18405c48e88395628e1b1d261012c9b2e38192810b6736b7e2b44ec59dbb2114', 'sig': 'Z/6gSIexsrwCYsqkaoi0UKjwQ+ql9PaFrVGVVB7ACjFSzCXiJQtxUuMfhEiYEyGw51j+M2tbhgY3BE10iKBW4Ilzn0+qG5P3UF8BlFssTsCfLLZjvHBNM9RVsxD7D/vm/lwDN/pAJa5MFnLPDfWOTMXVNN207t3YcibEYznQ+7h6Cb7c8IfYYB2XXPNbUxhKJQH+oinSoobdv6PMwEYDf14kg3pE0WKXQUub1/Ew+FuDbXPUAuKUBENoRsvAWYBfTFhEZFbgcWcJXrQb/2fYqIGcrmR9MxjBtXso6MneIDxWjuqpyiMoisPXx4S5gRA1acJpqbtDvlFMd2HWhBMb88hYZ6FeYf2BVJMKXYNZSax+OsDAZ8uoB6ve51KDHf9knUEhNeShYSwaJpqVxD+RdfAo5TyA9t/Dkckz34Jo0E1jnuBSc6tYQma9Qd5LKcaM9sAJHeaIpmh45lGe41vn2/c48Gieudun364cOCOL52uVDLmjq2TOjOPUbEKEh/0H'}, 'Windows-ISO-Downloader-win-arm64-IMZALI.zip': {'arch': 'arm64', 'compat': True, 'size': 64182252, 'sha': '38dd9deb5bb184adec61f7399b55c90e1ef55f91276782e1bb38dbcc53f547de', 'sig': 'ZCBM5HNoMhNx6dH6CyKK3VFhLrlrR+iYGjJPsU9uFjrMShWXY3EF8GhSBb4bz7qezAdSXie1pRajFBgqFYw9urGvfn4TiiXqykE/uqKxgHeyavg6FOdNXu/57cJdoTka+T0YiaRB6iqqU872bWCBD/+sFDwV90Wu/Z5sQ1C8HLap0Rr6V94I00T9y7w3Exz7asSeUEcwk6SROVV6+zzqOPM17/vQcWfO7I4ghUZ0iK3+06Od+chske+QqQTZjpFQsOMtJE/3WYHLnQBXWlYgXOm5aIlSOLgPNMdMlU9z/0vjIBseTCZgGIxHLWWSoWkl/o/75hRkzbwEXnc4FP4taggeOq6E3WtYFG4/qnzLcPeLJeX/+mLvCatDEwusUgMj3goZAO1L6v+sbFWqGs6GjIJY2scaI89HjGJeuXJobpNUx3m0IVrudO6cax3FvhuHfAcU1yrLu04gjvPArhQxuI6HniBA5tb0SO8CWAebRfHPK2IAaDxV5X4276Pk8Z4B'}, 'Windows-ISO-Downloader-win-x64.zip': {'arch': 'x64', 'compat': False, 'size': 68785477, 'sha': '9af96d9fa4a0b9e2428c3be96520eff79fd39704e80b4bb143bcf29e4a8b1ee3', 'sig': 'Qrk/3ADZQonPMqa2iY65JUg5ibuyjwF+qI5upo0S/1zMsONMOjhIrsScGlH8HLGBAJlAGyiiIZQi2g1MnkBBvkTGoVEARB/QoBTvI3btbl9ekJd5qljmzvv3vtB/SZ/YjF6elsZDZ25JiOiKk2dm+ux/OaSoC2pPMSm6qnGBOHUOu7n4ravqXsds1T1w7Vca/jjpbKZ5qONOrQokxt/OUV97cHQ/gGO59jF4KSAVdMVINfCRdFVwbX8FjP7AXPPkibO/E4/quMPwUedufEW4r7cPOja+ffv8zixQ4+4f974L5LDUtOxBCYfbO3EImsjBkF9dZMVyjlwMzSUTnp/x4528HdLmcwsDAVo/w31F62NwT6ZfR7VvFt4WfYOfEZDgJkvDlalycyzsEYpNAo+4630D3z03OgfsN5TdKTgnCp90+YxlAAYq1CJuE3U8d5/z5JQksJxPJGcaii4kXq5V9WgnD3Gw61e99lGXA0RoFe3m8P80DlZNXIvCJfjIPMcy'}, 'Windows-ISO-Downloader-win-x64-IMZALI.zip': {'arch': 'x64', 'compat': True, 'size': 68812804, 'sha': 'e17f840a60b487e3242065a2d1847b59456139b1badbeb9bbf3246ce54cbaa81', 'sig': 'no7Bv+MoeJ03rTOtjbWnI5i5iL22/PxYklrGGqCdCc0I/mJA59FBUuKDfHCstYwZ8V5+hEPqQiOqEUhMWc7Mfl3t5yyoU3H2lBkQEB1S9S5PhoN5emcBPoUd+Ed7qXqM0jLPxkLO8BuUKTYPBXn2YeDayZA9p7Tjz89FZ9lV+dMjlACAXJjykUXFpg+xvE/Eam61uBCMQmatB9k7we7dwAaFC6Riy3302FgID+5jaCoOhLAwBfKzaRJGwbtRmI+ep9N6ptKUQ60gnJ+n1VqAb5t0Md+xx9TS62IE0jrOY9ZT9LWb8lyyAbcdGkyDagT1+77ThFzV8ybDvEQrHJjX+o7LUx0av732fIx6vsPJGB82Zv3aHS78H7AMSLajoThibnWgbcKCr1gGHnvUz/eZI27F6GQa+gwQ+1xbrkk4ZVchE/xmrjz2/6wt+6twst7lKSxM09fwf/nw58vIolNbXLX8sceFrsGbAQ9u9Cyoh2xqP7ubZnGW2C3W1etDFygy'}}
+          public=pathlib.Path('WindowsISODownloader/UpdateTrust.json').read_bytes()
+          assert hashlib.sha256(public).hexdigest()=='28454490008eb2ee1acc0d53cfdeb53bd65c14a970af97bcc6d251383117f879'
+          trust=json.loads(public)
+          n=int.from_bytes(base64.b64decode(trust['Modulus']),'big')
+          e=int.from_bytes(base64.b64decode(trust['Exponent']),'big')
+          k=(n.bit_length()+7)//8
+          assert n.bit_length()>=3072
+          exes={}
+          for name,r in records.items():
+              candidates=list((tmp/'artifacts').rglob(name))
+              assert len(candidates)==1, name
+              p=candidates[0]; data=p.read_bytes()
+              assert len(data)==r['size'] and hashlib.sha256(data).hexdigest()==r['sha'], name
+              arch=r['arch']
+              payload=f"WID-UPDATE-V1\nbunyaminkaya/Windows-ISO-Downloader\nv3.6.18\n{arch}\n{name}\n{len(data)}\n{r['sha']}\n".encode()
+              sig=base64.b64decode(r['sig'],validate=True)
+              assert len(sig)==k and int.from_bytes(sig,'big')<n
+              digestinfo=bytes.fromhex('3031300d060960864801650304020105000420')+hashlib.sha256(payload).digest()
+              expected=b'\x00\x01'+b'\xff'*(k-len(digestinfo)-3)+b'\x00'+digestinfo
+              actual=pow(int.from_bytes(sig,'big'),e,n).to_bytes(k,'big')
+              assert hmac.compare_digest(expected,actual), name
+              with zipfile.ZipFile(p) as z:
+                  required={'Windows ISO Downloader.exe'}
+                  if r['compat']: required.update({'Fido.ps1','FIDO-LICENSE.txt','INTER-OFL.txt'})
+                  assert set(z.namelist())==required and len(z.namelist())==len(required)
+                  exe=z.read('Windows ISO Downloader.exe')
+                  offset=struct.unpack_from('<I',exe,60)[0]
+                  assert exe[:2]==b'MZ' and exe[offset:offset+4]==b'PE\x00\x00'
+                  assert struct.unpack_from('<H',exe,offset+4)[0]=={'x64':0x8664,'arm64':0xaa64}[arch]
+                  assert public in exe
+                  exe_hash=hashlib.sha256(exe).hexdigest()
+                  assert exes.setdefault(arch,exe_hash)==exe_hash
+              shutil.copyfile(p,out/name)
+              (out/(name+'.sig')).write_text(r['sig'],encoding='ascii')
+              print('PASS: exact package, publisher RSA signature, architecture and trust:',name)
+          names=list(records)+['Windows-ISO-Downloader-V3.6.18-Kaynak.zip']
+          (out/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256((out/name).read_bytes()).hexdigest()+'  '+name+'\n' for name in names),encoding='ascii')
+          assert len(list(out.iterdir()))==10
+          PYVERIFY
+      - name: Download and verify complete current release backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/bunyaminkaya/Windows-ISO-Downloader/releases/tags/v3.6.18 > "$RUNNER_TEMP/before.json"
+          jq -e '.id==505504385 and .tag_name=="v3.6.18" and .draft==false and .prerelease==false and (.assets|length)==10' "$RUNNER_TEMP/before.json"
+          gh release download v3.6.18 --dir "$RUNNER_TEMP/backup"
+          python3 - <<'PYBACKUP'
+          import hashlib,json,os,pathlib
+          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          old={'Windows-ISO-Downloader-win-x64.zip': '6365240b88232161961846ed3ed90bebb03ee2a170a5b127e6b541bd160eb614', 'Windows-ISO-Downloader-win-arm64.zip': '560354a644e8b20f620c1081f0e9b9bc4a94bb111bf825e91aaeafb547213922', 'Windows-ISO-Downloader-win-x64-IMZALI.zip': 'fde6c50d4e703ca685706bdaf2a5506e5174b1fb3438e516ed8a6b357d24ad56', 'Windows-ISO-Downloader-win-arm64-IMZALI.zip': '188aeb598a8477e635f23129539544598b4eacaa63b7de6724412b0b20bf155a', 'Windows-ISO-Downloader-V3.6.18-Kaynak.zip': '834b8f1467f7c62efac16fc880788daef9dadbb2d5a0b8a5d4203fbbe5b90772', 'SHA256SUMS.txt': 'eb0dddaeaa42539097611b19417b8144daedaab422fc519929d155870fe7ef2c', 'Windows-ISO-Downloader-win-x64.zip.sig': 'e5f8a0eac268d9c7e13c0b8993d37c74b2348ae6e6cc703c9c837d6cfc0b297f', 'Windows-ISO-Downloader-win-arm64-IMZALI.zip.sig': 'd35c36a4629a8ef8968bf0be23f29b55747f756ee45ac050cf1b772ebd59d529', 'Windows-ISO-Downloader-win-x64-IMZALI.zip.sig': '5c31c76c773f93af50c707d71157687de286685b950ee7c7962810e89664153a', 'Windows-ISO-Downloader-win-arm64.zip.sig': 'a9d4d14dc3ebc9f35b2c5c8d101c16cd1f505909bc63352a2997861c604b6c6e'}
+          backup=tmp/'backup'
+          assert set(p.name for p in backup.iterdir())==set(old)
+          for name,sha in old.items():
+              assert hashlib.sha256((backup/name).read_bytes()).hexdigest()==sha, name
+          print('PASS: all 10 prior release assets backed up byte-for-byte')
+          (tmp/'old-notes.md').write_text(json.loads((tmp/'before.json').read_text())['body'],encoding='utf-8')
+          PYBACKUP
+      - name: Retain verified complete prior release artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wid-3.6.18-before-403-correction
+          path: |
+            ${{ runner.temp }}/backup/*
+            ${{ runner.temp }}/before.json
+            ${{ runner.temp }}/old-notes.md
+          if-no-files-found: error
+          retention-days: 30
+      - name: Replace existing 3.6.18 assets, verify, restore on failure
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/bunyaminkaya/Windows-ISO-Downloader/releases/tags/v3.6.18 > "$RUNNER_TEMP/current.json"
+          # Abort if another actor has changed the release since the backup.
+          python3 - <<'PYGUARD'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          a=json.loads((p/'before.json').read_text())
+          b=json.loads((p/'current.json').read_text())
+          assert a['id']==b['id'] and a['body']==b['body'] and a['draft']==b['draft'] and a['prerelease']==b['prerelease']
+          assert sorted((x['id'],x['name'],x['size'],x.get('digest')) for x in a['assets'])==sorted((x['id'],x['name'],x['size'],x.get('digest')) for x in b['assets'])
+          PYGUARD
+          rollback() {
+            echo "ERROR: release replacement failed; restoring verified old assets." >&2
+            trap - ERR
+            set +e
+            gh release upload v3.6.18 "$RUNNER_TEMP/backup/"* --clobber
+            upload_status=$?
+            gh release edit v3.6.18 --notes-file "$RUNNER_TEMP/old-notes.md"
+            notes_status=$?
+            echo "Rollback upload status: $upload_status; notes status: $notes_status"
+            exit 1
+          }
+          trap rollback ERR
+          gh release upload v3.6.18 "$RUNNER_TEMP/new/"* --clobber
+          mkdir "$RUNNER_TEMP/published"
+          gh release download v3.6.18 --dir "$RUNNER_TEMP/published"
+          python3 - <<'PYPUBLISH'
+          import hashlib,os,pathlib
+          tmp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          a=tmp/'new'; b=tmp/'published'
+          assert {p.name for p in a.iterdir()}=={p.name for p in b.iterdir()}
+          for p in a.iterdir():
+              assert hashlib.sha256(p.read_bytes()).digest()==hashlib.sha256((b/p.name).read_bytes()).digest(), p.name
+              print('PASS: published asset:',p.name)
+          PYPUBLISH
+          python3 - <<'PYNOTES'
+          import os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])
+          notes=(p/'old-notes.md').read_text()
+          note="## 3.6.18 — güncelleme kontrolü düzeltmesi (31 Aralık 2026)\n\nGitHub API istek sınırı (HTTP 403) nedeniyle güncelleme bilgisi alınamadığında herkese açık sürüm yönlendirmesi kullanılır. Paket SHA-256 ve RSA-3072 imza doğrulaması korunur. Sürüm numarası değişmediği için daha önce 3.6.18 indiren kullanıcılar bu düzeltmeyi aynı mimariye ait yeni ZIP içindeki EXE ile **bir kez manuel olarak** değiştirmelidir. Kaynak paketi [test edilen commit](https://github.com/bunyaminkaya/Windows-ISO-Downloader/commit/d0f89859eaa0048985e710c21ce303c2fa608c5e) ile eşleşir. x64 üzerinde sürüm kontrolü kullanıcı tarafından doğrulanmıştır; fiziksel ARM64 cihaz testi yapılmamıştır.\n\n"
+          (p/'new-notes.md').write_text(note+notes,encoding='utf-8')
+          PYNOTES
+          gh release edit v3.6.18 --notes-file "$RUNNER_TEMP/new-notes.md"
+          trap - ERR
+          echo "PASS: 3.6.18 release replaced and all 10 published files verified."
