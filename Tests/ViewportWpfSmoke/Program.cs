@@ -13,8 +13,18 @@ internal static class Program
     {
         // Build and arrange the actual WPF XAML, without showing an interactive
         // window, downloading ISOs, or relying on the CI monitor's resolution.
-        var app = new App();
+        // App.xaml is compiled for the exact App type in the application assembly.
+        // A derived type in this test assembly cannot load that BAML. Use the
+        // internal constructor that suppresses normal startup, not a subclass.
+        var app = (App)Activator.CreateInstance(typeof(App), BindingFlags.Instance | BindingFlags.NonPublic,
+            null, new object[] { false }, null)!;
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         app.InitializeComponent();
+        app.Dispatcher.Invoke(new Action(() => {}), System.Windows.Threading.DispatcherPriority.ContextIdle);
+        if (app.GetType() != typeof(App) || app.Windows.Count != 0 || app.MainWindow != null ||
+            app.Resources["AppFont"] is not FontFamily)
+            throw new InvalidOperationException("Isolated App.xaml startup preflight failed.");
+        Console.WriteLine("PASS: original compiled App.xaml loaded; normal startup suppressed; no window opened.");
         var window = (MainWindow)Activator.CreateInstance(typeof(MainWindow),
             BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { false }, null)!;
         T Find<T>(string name) where T : FrameworkElement => (T)window.FindName(name);
@@ -177,28 +187,54 @@ internal static class Program
         Ensure(valueText.FontSize == 14 && valueText.FontFamily.Source == inter.Source, "Speed menu does not match the Inter 14 DIP toolbar");
         Ensure(chevron.Data != null && product.FontSize == 20, "Shared vector arrow or main menu dimensions missing");
         
-        // Geometry tests are detached to simulate exact client dimensions. For
-        // theme invalidation restore the logical Window parents: application
-        // ResourceDictionary changes propagate through registered windows.
-        window.Content = shell;
-        manager.Content = managerRoot;
         // Exercise the two tab states in both palettes without writing user theme settings.
         var themeProperty = typeof(App).GetProperty("ThemeMode", BindingFlags.Static | BindingFlags.NonPublic)!;
         var applyTheme = typeof(App).GetMethod("ApplyTheme", BindingFlags.Static | BindingFlags.NonPublic)!;
+        // Resource dictionary invalidation walks the application's connected
+        // window trees, not detached roots used for the exact-DIP geometry tests.
+        // Reconnect the real trees before changing the real app palette; do not
+        // inject brushes into individual controls or replace their bindings.
+        void ApplyPalette(string theme, Action? verifyConnected, params (Window Host, FrameworkElement Root)[] views)
+        {
+            foreach (var (host, root) in views)
+                host.Content = root;
+            try
+            {
+                themeProperty.GetSetMethod(true)!.Invoke(null, new object[] { theme });
+                applyTheme.Invoke(null, null);
+                // Allow resource/binding invalidations to complete. The isolated
+                // App constructor prevents this from starting the real program.
+                app.Dispatcher.Invoke(new Action(() => {}), System.Windows.Threading.DispatcherPriority.ContextIdle);
+                foreach (var (_, root) in views)
+                    root.UpdateLayout();
+                verifyConnected?.Invoke();
+            }
+            finally
+            {
+                // Native window sizing must not affect the exact-DIP tests.
+                foreach (var (host, _) in views)
+                    host.Content = null;
+            }
+        }
         foreach (var theme in new[] { "Dark", "Light" })
         {
-            themeProperty.GetSetMethod(true)!.Invoke(null, new object[] { theme });
-            applyTheme.Invoke(null, null);
+            ApplyPalette(theme, () =>
+            {
+                var expectedBg = ((SolidColorBrush)app.Resources["BgBrush"]).Color;
+                var expectedMuted = ((SolidColorBrush)app.Resources["MutedBrush"]).Color;
+                Ensure(expectedBg == (Color)ColorConverter.ConvertFromString(theme == "Dark" ? "#181B21" : "#F7F9FC") &&
+                       expectedMuted == (Color)ColorConverter.ConvertFromString(theme == "Dark" ? "#B8C0CC" : "#586577"),
+                       $"The actual application palette was not activated for {theme}: {expectedBg}, {expectedMuted}");
+                Ensure(window.Background is SolidColorBrush windowBrush && windowBrush.Color == expectedBg &&
+                       statusBar.Background is SolidColorBrush footerBrush && footerBrush.Color == expectedBg &&
+                       statusBar.BorderThickness == new Thickness(0),
+                       $"Status bar must seamlessly match the window in {theme}: expected {expectedBg}; window {window.Background}; footer {statusBar.Background}; divider {statusBar.BorderThickness}");
+                Ensure(developerText.Foreground is SolidColorBrush devBrush && devBrush.Color == expectedMuted &&
+                       siteLink.Foreground is SolidColorBrush siteBrush && siteBrush.Color == devBrush.Color,
+                       $"Status bar text did not follow {theme}: expected {expectedMuted}; text {developerText.Foreground}; link {siteLink.Foreground}");
+                Console.WriteLine($"PASS: connected status bar palette {theme}, background {expectedBg}, divider 0.");
+            }, (window, shell), (manager, managerRoot));
             shell.Measure(new Size(1280,655)); shell.Arrange(new Rect(new Point(),new Size(1280,655))); shell.UpdateLayout();
-            Ensure(statusBar.Background is SolidColorBrush footerBrush &&
-                   footerBrush.Color==((SolidColorBrush)app.Resources["BgBrush"]).Color &&
-                   window.Background is SolidColorBrush windowBrush && windowBrush.Color==footerBrush.Color &&
-                   statusBar.BorderThickness == new Thickness(0),
-                   $"Status bar must seamlessly match the window and have no divider in {theme}: footer={statusBar.Background}, window={window.Background}, expected={app.Resources["BgBrush"]}, border={statusBar.BorderThickness}");
-            Ensure(developerText.Foreground is SolidColorBrush devBrush &&
-                   devBrush.Color==((SolidColorBrush)app.Resources["MutedBrush"]).Color &&
-                   siteLink.Foreground is SolidColorBrush siteBrush && siteBrush.Color==devBrush.Color,
-                   "Status bar text did not follow " + theme);
             for (int selected = 0; selected < 2; selected++)
             {
                 tabs.SelectedIndex = selected;
@@ -220,7 +256,7 @@ internal static class Program
         // Use fixture data only; never query or change the runner's actual hardware.
         var hardwareType = assembly.GetType("WindowsISODownloader.HardwareSnapshot",true)!;
         var sample = Activator.CreateInstance(hardwareType,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,null,
-            new object?[]{"Fixture CPU",4,2800,64,2L*1024*1024*1024,true,256_000_000_000L,30_000_000_000L,true,"1.2",true,"unknown","UEFI"},null)!;
+            new object?[]{"Fixture CPU",4,2800,64,2L*1024*1024*1024,true,256_000_000_000L,30_000_000_000L,true,"1.2",true,"unknown","UEFI",9,64_000_000_000L},null)!;
         var langProperty = typeof(App).GetProperty("Language",BindingFlags.Static|BindingFlags.NonPublic)!;
         var initialLanguage = langProperty.GetValue(null);
         foreach (var language in new[] { "tr", "en" })
@@ -247,11 +283,10 @@ internal static class Program
                 ((Button)preferences.FindName("CancelUpdateButton")).Visibility==Visibility.Visible &&
                 !((Button)preferences.FindName("ManagedDownloadsButton")).IsEnabled,"Update progress and operation guard");
             typeof(SettingsWindow).GetMethod("RefreshUpdateProgress",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(preferences,new object?[]{null,false,false});
-            // Retain the logical parent for live palette invalidation.
+            preferences.Content=null;
             foreach (var theme in new[]{"Dark","Light"})
             {
-                themeProperty.GetSetMethod(true)!.Invoke(null,new object[]{theme});
-                applyTheme.Invoke(null,null);
+                ApplyPalette(theme, null, (preferences, preferenceRoot));
                 Ensure(themeOptions.Count(r=>r.IsChecked==true)==1 &&
                     (string)themeOptions.Single(r=>r.IsChecked==true).Tag==theme, "Theme tile selection or live theme refresh");
                 foreach (var size in new[]{new Size(360,330),new Size(530,540),new Size(590,600),new Size(700,650)})
@@ -302,13 +337,12 @@ internal static class Program
             var toolsRoot = (FrameworkElement)tools.Content;
             var hardwareRows = (ItemsControl)tools.FindName("HardwareRows");
             typeof(SystemToolsWindow).GetMethod("ShowCompatibilityResults",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(tools,new[]{sample});
-            Ensure(hardwareRows.Items.Count==8,"Missing hardware table rows");
-            // Retain the logical parent for live palette invalidation.
+            Ensure(hardwareRows.Items.Count==13,"Missing hardware table rows");
+            tools.Content = null;
             foreach (var theme in new[] { "Dark", "Light" })
             {
-                themeProperty.GetSetMethod(true)!.Invoke(null, new object[] { theme });
-                applyTheme.Invoke(null, null);
-                foreach (var size in new[] { new Size(540,420), new Size(900,700), new Size(1280,800) })
+                ApplyPalette(theme, null, (tools, toolsRoot));
+                foreach (var size in new[] { new Size(540,420), new Size(1100,760), new Size(1280,800) })
                 for (int i=0; i<2; i++)
                 {
                     toolsTabs.SelectedIndex=i;
@@ -319,7 +353,11 @@ internal static class Program
                     Ensure(toolsRoot.ActualWidth<=size.Width && toolsRoot.ActualHeight<=size.Height, "System tools bounds");
                     if(i==1)
                     {
+                        var matrixScroll=(ScrollViewer)tools.FindName("HardwareScroll");
+                        toolsRoot.UpdateLayout();
+                        Ensure(matrixScroll.ScrollableWidth > 0 == (size.Width == 540), "Comparison horizontal viewport should only scroll when narrow");
                         var paths = Visuals<ChevronPath>(hardwareRows).ToList();
+                        Ensure(paths.Count >= 13*3, "Missing comparison status indicators");
                         foreach(var status in new[]{"Pass","Fail","Review"})
                         {
                             var expectedBrush = (SolidColorBrush)app.Resources["Check"+status+"Brush"];
@@ -359,9 +397,72 @@ internal static class Program
         officeButton.UpdateLayout();
         CheckSurface(officeButton,"ButtonSurface","ButtonContent");
         Console.WriteLine("PASS: packaged Inter with Turkish glyphs, speed text, shared vector chevron, both tab states/themes, About descriptions.");
-        typeof(DownloadManagerWindow).GetMethod("StopForExit", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(manager, null);
+        // Drive the real queue pump with gated fake resolvers. No network or disk download is made.
+        TestQueue(manager, assembly, Ensure);
         manager.Close();
         Console.WriteLine("PASS: download manager XAML constructed and arranged without active downloads.");
         app.Shutdown();
     }
+    private static void TestQueue(Window manager, Assembly assembly, Action<bool,string> ensure)
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var jobs = (System.Collections.IList)typeof(DownloadManagerWindow).GetField("_jobs", flags)!.GetValue(manager)!;
+        var jobType = assembly.GetType("WindowsISODownloader.ManagedJob", true)!;
+        var selectionType = assembly.GetType("WindowsISODownloader.ManagedSelection", true)!;
+        var state = jobType.GetProperty("State", flags)!;
+        var pump = typeof(DownloadManagerWindow).GetMethod("Pump", flags)!;
+        var stop = typeof(DownloadManagerWindow).GetMethod("StopForExit", flags)!;
+        var queue = (System.Windows.Controls.ListBox)manager.FindName("QueueList");
+        var oldContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(manager.Dispatcher));
+        var gates = Enumerable.Range(0, 3).Select(_ => new TaskCompletionSource<Uri>(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
+        int[] calls = new int[3];
+        object Add(int i)
+        {
+            Func<CancellationToken, Task<Uri>> resolve = token => { calls[i]++; return gates[i].Task.WaitAsync(token); };
+            object selection = Activator.CreateInstance(selectionType, flags, null, new object[]{"Windows 11","25H2","x64","Turkish",resolve}, null)!;
+            string target = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wid-queue-" + Guid.NewGuid().ToString("N") + ".iso");
+            object job = Activator.CreateInstance(jobType, flags, null, new object[]{selection,target,0L,false},null)!;
+            jobs.Add(job); return job;
+        }
+        string State(object job) => state.GetValue(job)!.ToString()!;
+        void Wait(Func<bool> condition, string reason)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (!condition() && watch.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                manager.Dispatcher.Invoke(new Action(() => {}), System.Windows.Threading.DispatcherPriority.Background);
+                Thread.Sleep(10);
+            }
+            ensure(condition(), reason);
+        }
+        try
+        {
+            var one = Add(0); var two = Add(1); var three = Add(2);
+            pump.Invoke(manager, null);
+            ensure(State(one)=="Running" && State(two)=="Running" && State(three)=="Queued" && calls.SequenceEqual(new[]{1,1,0}),
+                "Queue exceeded 2 active jobs or did not start in order");
+            queue.SelectedItem=one;
+            ((Button)manager.FindName("PauseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(()=>State(one)=="Paused" && State(two)=="Running" && State(three)=="Running", "Pause did not release slot for third job");
+            ensure(calls.SequenceEqual(new[]{1,1,1}), "Queued job resolved prematurely or twice");
+            gates[1].SetException(new System.IO.IOException("Synthetic resolver failure"));
+            Wait(()=>State(two)=="Failed", "Failed resolver did not mark job failed");
+            queue.SelectedItem=one;
+            ((Button)manager.FindName("ResumeButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Wait(()=>State(one)=="Running", "Paused job did not resume");
+            ensure(calls.SequenceEqual(new[]{2,1,1}), "Resume must resolve a fresh link");
+            queue.SelectedItem=two;
+            ((Button)manager.FindName("RemoveButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ensure(jobs.Count==2 && !jobs.Contains(two), "Failed job could not be removed");
+        }
+        finally
+        {
+            stop.Invoke(manager,null);
+            Wait(()=>jobs.Cast<object>().All(j=>State(j) is not ("Running" or "Stopping")), "Queue did not cancel all active jobs during exit");
+            SynchronizationContext.SetSynchronizationContext(oldContext);
+        }
+        Console.WriteLine("PASS: real queue max concurrency, wait order, pause/release slot, failure, resume, remove, exit cancellation.");
+    }
+
 }
