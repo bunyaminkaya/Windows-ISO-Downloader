@@ -45,8 +45,18 @@ for key in ("UpdateDownloading","UpdateInstalling","UpdateCancelled","UpdateSign
         assert any(n.get("name")==key and (n.findtext("value") or "").strip() for n in ET.parse(src/lang).iter("data"))
 signer=(root/"YAYIN-PAKETINI-IMZALA.ps1").read_text(encoding="utf-8-sig")
 bootstrap=(root/"YAYIN-ANAHTARI-OLUSTUR.ps1").read_text(encoding="utf-8-sig")
-assert "UseNonExportableKey" in bootstrap and "ExportParameters($false)" in bootstrap and "ExportParameters($true)" not in bootstrap
-assert "UseExistingKey" in signer and "SignData" in signer and "WID-UPDATE-V1" in signer and ".sig" in signer
+helper=(root/"PFX-YARDIMCI.ps1").read_text(encoding="utf-8-sig")
+batch=(root/"DORT-PAKETI-IMZALA.ps1").read_text(encoding="utf-8-sig")
+assert "Assert-WidSamePublic" in bootstrap and "Get-WidPfxPublic" in bootstrap
+assert "New-SelfSignedCertificate" not in bootstrap and "WriteAllText" not in bootstrap
+assert "EphemeralKeySet" in signer and "SignData" in signer and "WID-UPDATE-V1" in signer and ".sig" in signer
+assert "RSASignaturePadding]::Pkcs1" in signer and "ExportParameters($false)" in signer
+assert signer.index("Test-WidEmbeddedTrust")<signer.index("$key.SignData")
+assert "EphemeralKeySet" in helper and "Test-WidEmbeddedTrust" in helper
+assert "ExportParameters($true)" not in helper+signer+bootstrap and "New-SelfSignedCertificate" not in helper+signer+bootstrap
+assert "$obsolete" in batch and "Assert-WidSamePublic" in batch and "-PfxPassword $password" in batch
+assert "Read-Host 'Publisher PFX password' -AsSecureString" in batch
+assert "Get-WidPrimaryPfx" in helper
 assert "YAYIN-ANAHTARI" not in update # no key generation on end-user machines during update
 assert "UpdateInstallerTests.Run()" in (root/"Tests/Program.cs").read_text(encoding="utf-8-sig")
 print("PASS: trust anchor, download validation, worker handoff, bounded file transaction, backup/rollback, startup proof, cancellation and two-language messages.")

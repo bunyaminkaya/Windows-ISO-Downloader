@@ -42,7 +42,9 @@ if a.clean or a.compat:
   assert set(e)=={exe} and len(z.infolist())==1
   assert set(ce)=={exe,'Fido.ps1','FIDO-LICENSE.txt','INTER-OFL.txt'}
   assert e[exe].file_size>1000000
-  assert hashlib.sha256(z.read(e[exe])).digest()==hashlib.sha256(c.read(ce[exe])).digest()
+  clean_exe=z.read(e[exe])
+  assert (src/'UpdateTrust.json').read_bytes() in clean_exe, 'Application bundle must embed the exact current public trust JSON'
+  assert hashlib.sha256(clean_exe).digest()==hashlib.sha256(c.read(ce[exe])).digest()
   assert z.testzip() is None and c.testzip() is None
- print('PASS clean package only EXE; compatibility package exactly four files, same exe and valid ZIP CRC')
+ print('PASS clean package only EXE; compatibility package exactly four files, same exe, current exact trust anchor and valid ZIP CRC')
 print('PASS embedded resources, path-safe cache, license UI, single-file update and migration contracts')
