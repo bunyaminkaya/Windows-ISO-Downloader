@@ -1,1 +1,1 @@
-Place the four original GitHub draft ZIP files and SHA256SUMS.txt here. Do not rename or repackage them.
+Place ONLY the four original NEW v2-key GitHub draft ZIP files and SHA256SUMS.txt here. Old v1-key 3.6.18 packages are rejected. Do not rename or repackage. Never put a PFX or password in this folder.
