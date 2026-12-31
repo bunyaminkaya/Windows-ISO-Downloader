@@ -1,21 +1,23 @@
-# Windows ISO Downloader 3.6.17 Final
+# Windows ISO Downloader 3.6.18 Final
 
 **Windows ISO, Office ve Microsoft araçlarını tek uygulamadan indirin.** Bünyamin Kaya tarafından geliştirilen ücretsiz, taşınabilir Windows uygulaması. Microsoft tarafından geliştirilmemiştir.
 
 **Yayın tarihi:** 31 Aralık 2026 · **Platform:** Windows x64 ve ARM64 · **Arayüz:** Türkçe / English
 
-[GitHub Pages tanıtım ve kullanım rehberi](https://bunyaminkaya.github.io/Windows-ISO-Downloader/) · [Resmî indirme sayfası](https://bunyaminkaya.com/windows-iso-downloader/) · [GitHub sürüm notları](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/tag/v3.6.17)
+[GitHub Pages tanıtım ve kullanım rehberi](https://bunyaminkaya.github.io/Windows-ISO-Downloader/) · [Resmî indirme sayfası](https://bunyaminkaya.com/windows-iso-downloader/) · [GitHub sürüm notları](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/tag/v3.6.18)
 
 ## İndir
 
 | Paket | Boyut | Bağlantı |
 | --- | ---: | --- |
-| Windows x64 | 65,6 MB | [ZIP indir](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/download/v3.6.17/Windows-ISO-Downloader-win-x64.zip) |
-| Windows ARM64 | 61,2 MB | [ZIP indir](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/download/v3.6.17/Windows-ISO-Downloader-win-arm64.zip) |
-| Kaynak kod | 2,09 MB | [Kaynak ZIP](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/download/v3.6.17/Windows-ISO-Downloader-V3.6.17-Kaynak.zip) |
-| SHA-256 kontrol değerleri | — | [SHA256SUMS.txt](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/download/v3.6.17/SHA256SUMS.txt) |
+| Windows x64 | 65,6 MB | [ZIP indir](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/download/v3.6.18/Windows-ISO-Downloader-win-x64.zip) |
+| Windows ARM64 | 61,2 MB | [ZIP indir](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/download/v3.6.18/Windows-ISO-Downloader-win-arm64.zip) |
+| Kaynak kod | 2,14 MB | [Kaynak ZIP](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/download/v3.6.18/Windows-ISO-Downloader-V3.6.18-Kaynak.zip) |
+| SHA-256 kontrol değerleri | — | [SHA256SUMS.txt](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/download/v3.6.18/SHA256SUMS.txt) |
 
-Normal kullanıcı paketlerinde yalnızca **Windows ISO Downloader.exe** bulunur. ZIP'i çıkarın ve uygulamayı çalıştırın. Ayrı kurulum veya .NET SDK kurulumu gerekmez. Fido, Inter yazı tipi ve lisans metinleri EXE içine gömülüdür. İmzalı geçiş arşivleri (`-IMZALI.zip`) otomatik güncelleme uyumluluğu içindir; yeni kurulumlarda normal ZIP paketlerini kullanın.
+Normal kullanıcı paketlerinde yalnızca **Windows ISO Downloader.exe** bulunur. ZIP'i çıkarın ve uygulamayı çalıştırın. Ayrı kurulum veya .NET SDK kurulumu gerekmez. Fido, Inter yazı tipi ve lisans metinleri EXE içine gömülüdür. İmzalı geçiş arşivleri (`-IMZALI.zip`) dört dosyalı paket biçimiyle uyumluluk içindir; yeni kurulumlarda normal ZIP paketlerini kullanın. Ayrı `.sig` dosyaları otomatik güncelleyici içindir; normal kullanımda ayrıca indirmeniz gerekmez.
+
+> **Önemli — tek seferlik manuel geçiş:** Yayıncı anahtarı değiştiği için 3.6.17 ve daha eski sürümler yeni imzaları otomatik olarak kabul edemez. Cihazınıza uygun normal 3.6.18 ZIP paketini indirin, SHA-256 değerini karşılaştırın, eski uygulamayı kapatın ve yedekledikten sonra yeni EXE’yi ayrı bir klasöre çıkarıp çalıştırın. Sonraki sürümler aynı yeni anahtarla imzalandığında otomatik güncelleme kullanılabilir.
 
 [En son GitHub yayını ve tüm yayın imzaları](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/latest)
 
@@ -25,12 +27,14 @@ Normal kullanıcı paketlerinde yalnızca **Windows ISO Downloader.exe** bulunur
 
 [29 Aralık 2026 tarihli ekran görüntülerinin tamamını inceleyin](https://bunyaminkaya.github.io/Windows-ISO-Downloader/#ekranlar)
 
-## 3.6.17 Final — özellikler
+## 3.6.18 Final — özellikler
 
 - **Tek EXE:** Gerekli bileşenlerin ve lisansların gömülü olduğu x64 / ARM64 paketleri.
 - **Güvenli otomatik güncelleme:** Uygun mimari, dosya boyutu, SHA-256 ve RSA-3072 yayıncı imzası denetlenir; kullanıcı onayıyla güncelleme ve geri alma yedeği oluşturulur.
 - **Dinamik Windows sürüm kataloğu:** Desteklenen Microsoft kaynaklarında sunulan Windows 10 ve Windows 11 ISO seçeneklerinin yenilenmesi; Windows 10 mimari değişikliklerinde sürüm etiketi yeniden sorgulanır.
-- **İndirme yöneticisi:** Windows 10 ve Windows 11 ISO dosyalarını sıraya ekleme, eş zamanlı en fazla iki ISO indirme, ayrı ilerleme göstergeleri ve hız sınırı.
+- **İndirme yöneticisi:** Ana ekran ile ortak indirme sırası; ilk ISO indirilirken “Yeni ISO indir” ile ikinci iş ekleme, eş zamanlı en fazla iki Windows 10 / 11 ISO indirme ve ayrı ilerleme göstergeleri.
+- **Duraklat / Devam et:** Aynı düğme ile seçili işi duraklatma ve desteklenen bağlantılarda kaldığı yerden sürdürme.
+- **Microsoft bağlantı hataları:** Bağlantı çözümleme hatalarında daha açıklayıcı geri bildirim ve iyileştirilen istek akışı. Microsoft tarafından reddedilen bağlantıların kullanılabilirliği garanti edilmez.
 - **İndirme geçmişi:** Tamamlanan indirmeleri listeleme ve dosya konumuna erişim.
 - **Akıllı bağlantı yenileme:** Süresi dolan desteklenen ISO bağlantılarını yeniden çözümleme; sunucu desteğine göre devam etme, yeniden deneme ve paralel bağlantı seçenekleri.
 - **ISO analizi:** Mevcut Windows ISO dosyasında sürüm, Build, dil ve mimari bilgilerini inceleme.
@@ -55,18 +59,18 @@ Normal kullanıcı paketlerinde yalnızca **Windows ISO Downloader.exe** bulunur
 
 1. Cihazınıza uygun normal ZIP paketini indirin ve bir klasöre çıkarın.
 2. Uygulamayı açın; ürün, sürüm, mimari ve dosya dilini seçin.
-3. **Dosyayı indir** ile kayıt konumunu belirleyin. Ayarlar menüsünden indirme yöneticisine, geçmişe ve ISO / sistem araçlarına ulaşabilirsiniz.
-4. **Ayarlar → Güncellemeleri kontrol et** bölümünden uyumlu, imzalı bir yeni sürüm bulunduğunda kullanıcı onayıyla otomatik güncelleme başlatılabilir. Güven zinciriyle uyumlu olmayan eski kurulumlarda bu sürümün normal paketini ayrı bir klasöre elle çıkarın.
+3. **Dosyayı indir** ile kayıt konumunu belirleyin. İndirme devam ederken **Yeni ISO indir** ile ikinci işi ekleyebilir, seçili işi **Duraklat / Devam et** ile yönetebilirsiniz. Ayarlar menüsünden indirme yöneticisine, geçmişe ve ISO / sistem araçlarına ulaşabilirsiniz.
+4. 3.6.18 kurulduktan sonra **Ayarlar → Güncellemeleri kontrol et** bölümünden aynı yeni yayıncı anahtarıyla imzalanmış bir sonraki sürüm bulunduğunda kullanıcı onayıyla otomatik güncelleme başlatılabilir.
 
 Güncelleme, uygun koşullarda çalışır ve doğrulama başarısız olduğunda kurulu dosyaları değiştirmez. Başarılı geçişte yalnızca doğrulanmış eski dağıtım dosyaları kurtarma arşivine taşınır; kişisel ISO dosyaları korunur. ZIP paketlerinin ayrı RSA-3072 imzaları bulunur; EXE dosyasının Authenticode imzası henüz yoktur ve Windows SmartScreen uyarısı gösterebilir. SHA-256, yayıncı imzasının yerini tutmaz.
 
 ## Kaynak kod ve doğrulama
 
-- [3.6.17 sürümüne ait kaynak kod etiketi](https://github.com/bunyaminkaya/Windows-ISO-Downloader/tree/v3.6.17)
-- [3.6.17 Final sürüm notları ve imzalı paketler](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/tag/v3.6.17)
-- [GitHub Actions derleme ve doğrulama sonuçları](https://github.com/bunyaminkaya/Windows-ISO-Downloader/actions/runs/52937677519)
+- [3.6.18 sürümüne ait kaynak kod etiketi](https://github.com/bunyaminkaya/Windows-ISO-Downloader/tree/v3.6.18)
+- [3.6.18 Final sürüm notları ve imzalı paketler](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/tag/v3.6.18)
+- [GitHub Actions derleme ve doğrulama sonuçları](https://github.com/bunyaminkaya/Windows-ISO-Downloader/actions/runs/52987384123)
 
-Kaynak koddan derlemek için **3.6.17 etiketindeki kaynakları** ve .NET 8 SDK'yı kullanın:
+Kaynak koddan derlemek için **3.6.18 etiketindeki kaynakları** ve .NET 8 SDK'yı kullanın:
 
 ```powershell
 dotnet publish WindowsISODownloader/WindowsISODownloader.csproj -c Release -r win-x64 --self-contained true
@@ -74,7 +78,7 @@ dotnet publish WindowsISODownloader/WindowsISODownloader.csproj -c Release -r wi
 
 ARM64 için `win-arm64` kullanın. EXE'nin komut satırı seçeneklerini görmek için CMD'de `start /wait "" "Windows ISO Downloader.exe" --help` komutunu çalıştırın.
 
-Windows x64 ve ARM64 derlemeleri, x64 çalışma zamanı, ZIP içeriği, SHA-256, RSA-3072 ve geri alma regresyon kontrolleri başarılıdır. Dört ZIP'in RSA-3072 imzaları ve SHA-256 değerleri doğrulanmıştır. Windows 10 x64/x86 ve Windows 11 x64/ARM64 için canlı Microsoft bağlantı çözümleme testleri ile mevcut bir Windows ISO'sunun salt okunur analizi başarılıdır. **3.6.16 → 3.6.17 canlı otomatik güncelleme saha testi kullanıcı tarafından başarıyla doğrulandı.** Tam ISO aktarımı ve fiziksel ARM64 cihaz testi ayrıca yapılmalıdır.
+Windows x64 ve ARM64 derlemeleri; x64 çalışma zamanı, WPF yerleşimi, ortak indirme sırası, duraklatma/devam etme ve geri alma regresyon kontrolleri başarılıdır. Dört ZIP dosyasının SHA-256 değerleri ve yeni RSA-3072 yayıncı imzaları yayımlanmadan önce doğrulanmıştır. Kullanıcı testi Windows 10 ve Windows 11 ISO dosyalarının aynı anda indirilmesini göstermiştir. Fiziksel ARM64 cihaz testi, iki ISO’nun tam aktarım ve bütünlük testi ile yeni anahtar kullanılarak sonraki sürüme canlı otomatik güncelleme testi ayrıca yapılmalıdır.
 
 ## Geliştirici ve diğer ücretsiz araçlar
 
