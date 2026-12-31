@@ -1,4 +1,9 @@
 using WindowsISODownloader;
+if (args.SequenceEqual(new[] { "--live-update-check" }))
+{
+    await UpdateDiscoveryTests.RunLiveAsync();
+    return;
+}
 if(args.Length==2 && args[0]=="--export-links"){System.IO.File.WriteAllText(args[1],System.Text.Json.JsonSerializer.Serialize(ServerCatalog.AllLinks().Select(x=>x.AbsoluteUri)));return;}
 if(args.Length==2 && args[0]=="--resolve-products") {
     using var client=new System.Net.Http.HttpClient(){Timeout=TimeSpan.FromSeconds(45)};var resolved=new List<object>();
@@ -72,6 +77,7 @@ await Stage1Tests.RunAsync();
 await TechnicalToolsTests.RunAsync();
 await AdvancedTests.RunAsync();
 UpdateInstallerTests.Run();
+await UpdateDiscoveryTests.RunAsync();
 
 WindowsMediaTests.Run();
 

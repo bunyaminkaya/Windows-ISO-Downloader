@@ -34,7 +34,7 @@ try {
     if ($manifest.DocumentElement.LocalName -ne 'assembly') { throw 'Staged manifest is not valid assembly XML.' }
 
     # Test that each missing mandatory input is reported before invoking dotnet.
-    foreach ($name in @('app.manifest', 'SystemToolsWindow.xaml', 'SettingsWindow.xaml', 'SettingsWindow.xaml.cs', 'MainWindow.Settings.cs', 'ParallelRangeDownload.cs', 'UpdateInstaller.cs', 'UpdateTransaction.cs', 'UpdatePackage.cs', 'UpdateTrust.json', 'Assets\WindowsISODownloader.ico', 'Office-Kur.template.ps1', 'Strings.resx', 'Assets\Fonts\Inter_400Regular.ttf', 'Assets\Fonts\OFL.txt')) {
+    foreach ($name in @('app.manifest', 'SystemToolsWindow.xaml', 'SettingsWindow.xaml', 'SettingsWindow.xaml.cs', 'MainWindow.Settings.cs', 'ParallelRangeDownload.cs', 'UpdateInstaller.cs', 'UpdateTransaction.cs', 'UpdatePackage.cs', 'UpdateDiscovery.cs', 'UpdateMetadata.cs', 'UpdateTrust.json', 'Assets\WindowsISODownloader.ico', 'Office-Kur.template.ps1', 'Strings.resx', 'Assets\Fonts\Inter_400Regular.ttf', 'Assets\Fonts\OFL.txt')) {
         $path = Join-Path $fixture $name
         $backup = $path + '.bak'
         Move-Item -LiteralPath $path -Destination $backup
