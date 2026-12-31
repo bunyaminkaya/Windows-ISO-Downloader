@@ -8,6 +8,13 @@ namespace WindowsISODownloader;
 
 public partial class App : Application
 {
+    // The generated WPF entry point always uses the public constructor.
+    // Native layout tests must use this exact App type to load its compiled
+    // App.xaml, but must not run normal startup when they pump the dispatcher.
+    private readonly bool _initializeRuntime;
+    public App() : this(true) { }
+    internal App(bool initializeRuntime) => _initializeRuntime = initializeRuntime;
+
     private bool _cliMode;
     private bool _updateStartupPending;
     internal static event Action? ThemeChanged;
@@ -39,6 +46,7 @@ public partial class App : Application
     [System.Runtime.InteropServices.DllImport("kernel32.dll")] private static extern bool AttachConsole(uint processId);
     protected override async void OnStartup(StartupEventArgs e)
     {
+        if (!_initializeRuntime) return; // In-process WPF layout test only.
         DispatcherUnhandledException += OnDispatcherException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => WriteCrash(args.ExceptionObject.ToString() ?? "Bilinmeyen hata");
         bool worker=e.Args.Length==1 && e.Args[0]==UpdateInstaller.WorkerArg;
@@ -107,7 +115,10 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        try { SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged; } catch { }
+        if (_initializeRuntime)
+        {
+            try { SystemEvents.UserPreferenceChanged -= OnSystemPreferenceChanged; } catch { }
+        }
         base.OnExit(e);
     }
 

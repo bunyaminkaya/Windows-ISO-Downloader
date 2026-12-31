@@ -17,19 +17,23 @@ public partial class SystemToolsWindow : Window
     public SystemToolsWindow()
     {
         InitializeComponent(); App.AttachTitleBarTheme(this);
-        AdaptiveWindow.Attach(this, initialWidth: 900, initialHeight: 700, minimumWidth: 540, minimumHeight: 420, centerOwner: true);
+        AdaptiveWindow.Attach(this, initialWidth: 1100, initialHeight: 760, minimumWidth: 540, minimumHeight: 420, centerOwner: true);
         Title = Heading.Text = T("ISO ve sistem araçları", "ISO and system tools");
-        IsoTab.Header = T("ISO analizi", "ISO analysis"); CompatibilityTab.Header = T("Windows 11 uyumluluk", "Windows 11 compatibility");
+        IsoTab.Header = T("ISO analizi", "ISO analysis"); CompatibilityTab.Header = T("Windows uyumluluğu", "Windows compatibility");
         IsoHint.Text = T("ISO içindeki Windows kurulum imajını salt okunur açarak sürüm, Build, mimari ve dil bilgilerini okuyun. Medyadan hiçbir dosya çalıştırılmaz.", "Read version, build, architecture and language from the installation image in a read-only ISO. No media executables are run.");
         AnalyzeButton.Content = T("ISO seç ve analiz et", "Select and analyze ISO"); IsoHashButton.Content = T("SHA-256 hesapla", "Calculate SHA-256");
-        CompatibilityHint.Text = T("Bilgisayarınızın Windows 11 gereksinimlerini karşılayıp karşılamadığını inceleyin.", "Check your PC against Windows 11 requirements.");
+        CompatibilityHint.Text = T("Donanımınızı Windows 10 (22H2 x64), Windows 11 (x64 / ARM64) ve Windows Server 2025 (x64) gereksinimleriyle karşılaştırın.", "Compare your hardware against Windows 10 (22H2 x64), Windows 11 (x64 / ARM64) and Windows Server 2025 (x64) requirements.");
         CompatibilityEmpty.Text = T("Sonuçları görmek için Bilgisayarımı kontrol et düğmesine tıklayın.", "Select Check my PC to view results.");
         HardwareNameHeader.Text = T("Donanım", "Component");
         HardwareValueHeader.Text = T("Bilgisayarınız", "Your PC");
-        HardwareMinimumHeader.Text = T("Minimum gereksinim", "Minimum requirement");
-        HardwareStatusHeader.Text = T("Durum", "Status");
-        CompatibilityNote.Text = T("İşlemci modeli, grafik ve ekran ayrıca doğrulanmalıdır. Diskteki boş alan ve yükseltme koşulları sürüme göre değişebilir. Kesin değerlendirme için Microsoft PC Health Check kullanın.", "Verify the approved CPU model, graphics and display separately. Free space and upgrade conditions can vary. Use Microsoft PC Health Check for a definitive assessment.");
-        CheckButton.Content = T("Bilgisayarımı kontrol et", "Check my PC"); RequirementsButton.Content = T("Microsoft gereksinimleri", "Microsoft requirements");
+        Windows10Title.Text = Windows10Header.Text = "Windows 10 · 22H2";
+        Windows11Title.Text = Windows11Header.Text = "Windows 11";
+        WindowsServerTitle.Text = WindowsServerHeader.Text = "Windows Server 2025";
+        CompatibilityNote.Text = T("Bu tablo kurulum garantisi değildir. Sarı işaretler ve 'Kontrol gerekli' sonuçları ayrıca doğrulanmalıdır. Windows 10 x86 değerlendirilmez; standart Windows 10 desteği sona ermiştir. Sunucu rolleri ve özel güvenlik özellikleri ek gereksinimler getirebilir. Kesin Windows 11 değerlendirmesi için Microsoft PC Health Check kullanın.", "This table is not an installation guarantee. Review items need independent verification. Windows 10 x86 is not evaluated; standard Windows 10 support has ended. Server roles and special security features may add requirements. Use Microsoft PC Health Check for Windows 11.");
+        CheckButton.Content = T("Bilgisayarımı kontrol et", "Check my PC");
+        Requirements10Button.Content = T("Windows 10 gereksinimleri", "Windows 10 requirements");
+        RequirementsButton.Content = T("Windows 11 gereksinimleri", "Windows 11 requirements");
+        RequirementsServerButton.Content = T("Server gereksinimleri", "Server requirements");
         CancelWorkButton.Content = T("İptal", "Cancel");
         Closing += (_, e) =>
         {
@@ -115,22 +119,26 @@ public partial class SystemToolsWindow : Window
     }
     internal void ShowCompatibilityResults(HardwareSnapshot hardware)
     {
-        var rows = SystemCompatibility.BuildRows(hardware, App.Language == "en");
-        int pass = rows.Count(x => x.State == CheckState.Pass);
-        int fail = rows.Count(x => x.State == CheckState.Fail);
-        int review = rows.Count(x => x.State == CheckState.Review);
+        var rows = SystemCompatibility.BuildComparisonRows(hardware, App.Language == "en");
         HardwareRows.ItemsSource = rows;
-        CompatibilitySummary.Text = fail > 0
-            ? T("Bazı gereksinimler karşılanmıyor.", "Some requirements are not met.")
-            : review > 0 ? T("Ön kontrol tamamlandı; ek doğrulama gerekli.", "Pre-check complete; additional verification required.")
-            : T("Ölçülen donanım gereksinimleri karşılanıyor.", "Measured hardware requirements are met.");
-        PassSummary.Text = T($"{pass} karşılıyor", $"{pass} passed");
-        FailSummary.Text = T($"{fail} karşılamıyor", $"{fail} failed");
-        ReviewSummary.Text = T($"{review} kontrol gerekli", $"{review} need review");
+        CompatibilitySummary.Text = T("Donanım ön kontrolü · Ölçülen değerler ve minimum gereksinimler", "Hardware pre-check · Measured values and minimum requirements");
+        SetSummary(Windows10Summary, rows.Select(x => x.Windows10));
+        SetSummary(Windows11Summary, rows.Select(x => x.Windows11));
+        SetSummary(WindowsServerSummary, rows.Select(x => x.WindowsServer));
         CompatibilityEmpty.Visibility = Visibility.Collapsed;
         CompatibilityResults.Visibility = Visibility.Visible;
     }
-    private void Requirements_Click(object sender, RoutedEventArgs e) => OpenLink("https://support.microsoft.com/en-us/windows/experience/compatibility/windows-11-system-requirements");
+    private void SetSummary(System.Windows.Controls.TextBlock target, IEnumerable<CompatibilityCell> cells)
+    {
+        var states = cells.Select(x => x.State).ToArray();
+        int pass = states.Count(x => x == CheckState.Pass), fail = states.Count(x => x == CheckState.Fail), review = states.Count(x => x == CheckState.Review);
+        target.Text = T($"{pass} karşılıyor · {fail} karşılamıyor\n{review} kontrol gerekli", $"{pass} passed · {fail} failed\n{review} need review");
+        target.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty,
+            fail > 0 ? "CheckFailBrush" : review > 0 ? "CheckReviewBrush" : "CheckPassBrush");
+    }
+    private void Requirements10_Click(object sender, RoutedEventArgs e) => OpenLink("https://support.microsoft.com/tr-tr/windows/experience/windows-10-system-requirements");
+    private void Requirements_Click(object sender, RoutedEventArgs e) => OpenLink("https://learn.microsoft.com/en-us/windows/whats-new/windows-11-requirements");
+    private void RequirementsServer_Click(object sender, RoutedEventArgs e) => OpenLink("https://learn.microsoft.com/en-us/windows-server/get-started/hardware-requirements?pivots=windows-server-2025");
     private void OpenLink(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }

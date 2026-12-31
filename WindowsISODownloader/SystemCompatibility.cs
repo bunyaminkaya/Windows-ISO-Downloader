@@ -4,14 +4,22 @@ using System.Globalization;
 namespace WindowsISODownloader;
 
 internal sealed record HardwareSnapshot(string Cpu, int Cores, int ClockMhz, int DataWidth, long RamBytes, bool InstalledRamKnown,
-    long DiskBytes, long FreeBytes, bool? TpmPresent, string TpmVersion, bool? TpmReady, string SecureBoot, string Firmware);
-internal enum CheckState { Pass, Fail, Review }
+    long DiskBytes, long FreeBytes, bool? TpmPresent, string TpmVersion, bool? TpmReady, string SecureBoot, string Firmware,
+    int? ProcessorArchitecture = null, long SystemPartitionBytes = 0);
+internal enum CheckState { Pass, Fail, Review, NotApplicable }
 internal sealed record HardwareCheck(string Key, CheckState State, string Detail);
 // Presentation model deliberately separates measured values, minimums and status.
 internal sealed record HardwareTableRow(string Key, string Name, string Current, string Minimum, CheckState State, string StatusText)
 {
     public string StatusKey => State.ToString();
 }
+
+internal sealed record CompatibilityCell(string Minimum, CheckState State, string StatusText)
+{
+    public string StatusKey => State.ToString();
+}
+internal sealed record HardwareComparisonRow(string Key, string Name, string Current,
+    CompatibilityCell Windows10, CompatibilityCell Windows11, CompatibilityCell WindowsServer);
 
 internal static class SystemCompatibility
 {
@@ -22,8 +30,9 @@ internal static class SystemCompatibility
     internal static async Task<HardwareSnapshot> ReadAsync()
     {
         const string script = """
-            $cpus=@(Get-CimInstance Win32_Processor)
-            $ram=0L; $installed=$false; $disk=0L; $free=-1L
+            $cpus=@(); try {$cpus=@(Get-CimInstance Win32_Processor)} catch {}
+            $ram=0L; $installed=$false; $disk=0L; $free=-1L; $partitionBytes=0L; $arch=$null
+            if($cpus.Count -gt 0 -and $null -ne $cpus[0].Architecture){$arch=[int]$cpus[0].Architecture}
             try {
               $modules=@(Get-CimInstance Win32_PhysicalMemory)
               if($modules.Count -gt 0){$ram=[long](($modules | Measure-Object Capacity -Sum).Sum);$installed=$ram -gt 0}
@@ -32,9 +41,16 @@ internal static class SystemCompatibility
             try {
               $letter=$env:SystemDrive.TrimEnd(':')
               $partition=Get-Partition -DriveLetter $letter
+              $partitionBytes=[long]$partition.Size
               $disk=[long](Get-Disk -Number $partition.DiskNumber).Size
               $free=[long](Get-Volume -DriveLetter $letter).SizeRemaining
             } catch {}
+            if($partitionBytes -le 0 -or $free -lt 0){
+              try {
+                $volume=Get-CimInstance Win32_LogicalDisk -Filter ("DeviceID='"+$env:SystemDrive+"'")
+                if($volume){if($partitionBytes -le 0){$partitionBytes=[long]$volume.Size};if($free -lt 0){$free=[long]$volume.FreeSpace}}
+              } catch {}
+            }
             $present=$null; $ready=$null; $tpmVersion=''
             try {$tpm=Get-Tpm; $present=[bool]$tpm.TpmPresent; $ready=[bool]$tpm.TpmReady} catch {}
             try {
@@ -47,7 +63,7 @@ internal static class SystemCompatibility
               ClockMhz=[int](($cpus | Measure-Object MaxClockSpeed -Minimum).Minimum);
               DataWidth=[int](($cpus | Measure-Object DataWidth -Minimum).Minimum);
               RamBytes=$ram;InstalledRamKnown=$installed;DiskBytes=$disk;FreeBytes=$free;TpmPresent=$present;
-              TpmVersion=$tpmVersion;TpmReady=$ready;SecureBoot=$secure;Firmware='unknown'
+              TpmVersion=$tpmVersion;TpmReady=$ready;SecureBoot=$secure;Firmware='unknown';ProcessorArchitecture=$arch;SystemPartitionBytes=$partitionBytes
             } | ConvertTo-Json -Compress
             """;
         var hardware = await WindowsToolProcess.JsonAsync<HardwareSnapshot>(script, timeoutSeconds: 90);
@@ -133,5 +149,74 @@ internal static class SystemCompatibility
             result.Add(new(check.Key, name, value, minimum, check.State, label));
         }
         return result;
+    }
+
+    // Compare only published baseline requirements for these explicitly named targets.
+    // Unknown measurements and additional installation conditions must not become a green result.
+    internal static IReadOnlyList<HardwareComparisonRow> BuildComparisonRows(HardwareSnapshot h, bool english)
+    {
+        string T(string tr, string en) => english ? en : tr;
+        var culture = CultureInfo.GetCultureInfo(english ? "en-US" : "tr-TR");
+        string Disk(long bytes) => bytes > 0 ? (bytes / 1_000_000_000d).ToString("0.#", culture) + " GB" : T("Okunamadı", "Unavailable");
+        const long GiB = 1024L * 1024 * 1024;
+        var old = BuildRows(h, english).ToDictionary(r => r.Key);
+        CompatibilityCell Cell(CheckState state, string minimum) => new(minimum, state, state switch
+        {
+            CheckState.Pass => T("Karşılıyor", "Meets"),
+            CheckState.Fail => T("Karşılamıyor", "Does not meet"),
+            CheckState.NotApplicable => T("Zorunlu değil", "Not required"),
+            _ => T("Kontrol gerekli", "Review required")
+        });
+        CompatibilityCell NA(string? note = null) => Cell(CheckState.NotApplicable, note ?? "—");
+        CompatibilityCell Review(string note) => Cell(CheckState.Review, note);
+        CompatibilityCell Existing(string key) => Cell(old[key].State, old[key].Minimum);
+        CheckState Ram(int minimum) => h.RamBytes <= 0 ? CheckState.Review :
+            h.RamBytes >= minimum * GiB ? CheckState.Pass : h.InstalledRamKnown ? CheckState.Fail : CheckState.Review;
+        CheckState Size(long value, long minimum) => value <= 0 ? CheckState.Review :
+            value >= minimum ? CheckState.Pass : CheckState.Fail;
+        CheckState Cpu(int clockMhz, int cores, bool armAllowed)
+        {
+            if (h.ProcessorArchitecture is int a && a >= 0 && a <= 12 && a is not 9 && !(armAllowed && a == 12)) return CheckState.Fail;
+            if ((h.ClockMhz > 0 && h.ClockMhz < clockMhz) || (h.Cores > 0 && h.Cores < cores) ||
+                (h.DataWidth > 0 && h.DataWidth < 64)) return CheckState.Fail;
+            if (h.ProcessorArchitecture is not (9 or 12) || h.ClockMhz <= 0 || h.Cores <= 0 || h.DataWidth <= 0) return CheckState.Review;
+            return CheckState.Pass;
+        }
+        string arch = h.ProcessorArchitecture switch { 9 => "x64", 12 => "ARM64", 0 => "x86", _ => T("Mimari bilinmiyor", "Architecture unknown") };
+        string manual = T("Manuel kontrol", "Manual check");
+        string serverOptional = T("Secured-core / belirli özellikler", "Secured-core / specific features");
+        var rows = new List<HardwareComparisonRow>();
+        void Add(string key, string name, string current, CompatibilityCell w10, CompatibilityCell w11, CompatibilityCell server)
+            => rows.Add(new(key, name, current, w10, w11, server));
+        Add("CPU", old["CPU"].Name, old["CPU"].Current + "\n" + arch,
+            Cell(Cpu(1000, 1, false), "1 GHz · x64"),
+            Cell(Cpu(1000, 2, true), T("2 çekirdek · 1 GHz · x64 / ARM64", "2 cores · 1 GHz · x64 / ARM64")),
+            Cell(Cpu(1400, 1, false), "1.4 GHz · x64"));
+        Add("RAM", "RAM", old["RAM"].Current, Cell(Ram(2), "2 GB"), Cell(Ram(4), "4 GB"),
+            Cell(Ram(2), T("2 GB (Desktop için 4 GB önerilir)", "2 GB (4 GB recommended for Desktop)")));
+        Add("Storage", old["Storage"].Name, Disk(h.DiskBytes),
+            Cell(Size(h.DiskBytes, 32_000_000_000L), "32 GB"),
+            Cell(Size(h.DiskBytes, 64_000_000_000L), "64 GB"), NA(T("Sistem bölümü ayrı ölçülür", "System partition measured separately")));
+        Add("Partition", T("Sistem bölümü", "System partition"), Disk(h.SystemPartitionBytes), NA(), NA(),
+            Cell(Size(h.SystemPartitionBytes, 32_000_000_000L), T("32 GB (Core için alt sınır)", "32 GB (Core lower bound)")));
+        Add("Free", T("Boş alan", "Free space"), h.FreeBytes < 0 ? T("Okunamadı", "Unavailable") :
+            (h.FreeBytes / 1_000_000_000d).ToString("0.#", culture) + " GB",
+            Review(T("Kurulum senaryosuna bağlı", "Depends on installation")),
+            Review(T("Kurulum senaryosuna bağlı", "Depends on installation")),
+            Review(T("Rollere ve kurulum türüne bağlı", "Depends on roles and installation")));
+        Add("TPM", "TPM", old["TPM"].Current, NA(), Existing("TPM"), NA(serverOptional));
+        Add("Firmware", old["Firmware"].Name, old["Firmware"].Current, NA(), Existing("Firmware"), NA(serverOptional));
+        Add("Secure Boot", "Secure Boot", old["Secure Boot"].Current, NA(), Existing("Secure Boot"), NA(serverOptional));
+        Add("CPU model", old["CPU model"].Name, old["CPU model"].Current, NA(), Existing("CPU model"), NA());
+        Add("Graphics", old["Graphics / WDDM / Display"].Name, manual,
+            Review("DirectX 9 · WDDM 1.0 · 800 × 600"), Existing("Graphics / WDDM / Display"),
+            NA(T("Sunucu rolüne ve kurulum türüne bağlı", "Depends on role and installation")));
+        Add("Server CPU", T("İşlemci komut desteği", "CPU instruction support"), manual, NA(), NA(),
+            Review("NX/DEP · SLAT · CMPXCHG16b · LAHF/SAHF · PrefetchW · SSE4.2 · POPCNT"));
+        Add("Server memory", T("Sunucu bellek türü", "Server memory type"), manual, NA(), NA(),
+            Review(T("Fiziksel sunucuda ECC veya eşdeğeri", "ECC or equivalent for physical servers")));
+        Add("Server IO", T("Sunucu ağ / depolama", "Server network / storage"), manual, NA(), NA(),
+            Review(T("1 Gbps PCIe Ethernet · desteklenen depolama", "1 Gbps PCIe Ethernet · supported storage")));
+        return rows;
     }
 }

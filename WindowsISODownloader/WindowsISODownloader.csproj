@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
-    <Version>3.6.16</Version>
+    <Version>3.6.17</Version>
     <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">8.0.34</RuntimeFrameworkVersion>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>

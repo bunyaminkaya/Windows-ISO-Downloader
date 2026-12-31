@@ -1,3 +1,7 @@
+# Windows ISO Downloader 3.6.17 Final
+
+Windows 10/11/Server 2025 uyumluluk matrisi, Windows 10 katalog yenileme ve genişletilmiş regresyon testleri. Ana kaynak klasöründeki TEKNIK-TESTLERI-CALISTIR.cmd ile testleri çalıştırın. Önceki sürüm notları artık tarihsel kayıttır.
+
 # Windows ISO Downloader 3.6.15 — Ayarlar ilk açılış boyutu
 
 Ayarlar penceresinin varsayılan yüksekliği 640 yerine 680 DIP. Normal güncelleme durumu dahil tam liste için alan ayrıldı. Küçük ekranlarda veya pencere küçültüldüğünde otomatik kaydırma ve 18 DIP sağ boşluk korunur. Diğer arayüz ve işlevler değişmedi.

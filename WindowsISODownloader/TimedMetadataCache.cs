@@ -11,7 +11,7 @@ internal sealed class TimedMetadataCache
         Task<object> task;
         lock (_entries)
         {
-            if (!_entries.TryGetValue(key, out var entry) || entry.Until < _clock())
+            if (!_entries.TryGetValue(key, out var entry) || entry.Until <= _clock())
             {
                 task = FetchBoxed();
                 _entries[key] = (_clock().Add(_ttl), task);

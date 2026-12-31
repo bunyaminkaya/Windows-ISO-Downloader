@@ -1,7 +1,7 @@
 <Window x:Class="WindowsISODownloader.SystemToolsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ISO ve sistem araçları" Width="900" Height="700" MinWidth="540" MinHeight="420"
+        Title="ISO ve sistem araçları" Width="1100" Height="760" MinWidth="540" MinHeight="420"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
         FontFamily="{StaticResource AppFont}" UseLayoutRounding="True" SnapsToDevicePixels="True" FontSize="14">
   <Window.Resources>
@@ -40,13 +40,14 @@
       </Style.Triggers>
     </Style>
     <Style x:Key="HardwareIcon" TargetType="Border">
-      <Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/>
+      <Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/>
       <Setter Property="CornerRadius" Value="14"/>
       <Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="Background" Value="{DynamicResource CheckReviewFill}"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding StatusKey}" Value="Pass"><Setter Property="Background" Value="{DynamicResource CheckPassFill}"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="Fail"><Setter Property="Background" Value="{DynamicResource CheckFailFill}"/></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="NotApplicable"><Setter Property="Background" Value="{DynamicResource Panel2Brush}"/></DataTrigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="HardwareIconPath" TargetType="Path">
@@ -59,8 +60,21 @@
       <Style.Triggers>
         <DataTrigger Binding="{Binding StatusKey}" Value="Pass"><Setter Property="Stroke" Value="{DynamicResource CheckPassBrush}"/><Setter Property="Data" Value="M 2,8 L 6,12 L 14,3"/></DataTrigger>
         <DataTrigger Binding="{Binding StatusKey}" Value="Fail"><Setter Property="Stroke" Value="{DynamicResource CheckFailBrush}"/><Setter Property="Data" Value="M 3,3 L 13,13 M 13,3 L 3,13"/></DataTrigger>
+        <DataTrigger Binding="{Binding StatusKey}" Value="NotApplicable"><Setter Property="Stroke" Value="{DynamicResource MutedBrush}"/><Setter Property="Data" Value="M 3,7 L 12,7"/></DataTrigger>
       </Style.Triggers>
     </Style>
+    <DataTemplate x:Key="HardwareResultCell">
+      <StackPanel Margin="6,7">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border Style="{StaticResource HardwareIcon}" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}">
+            <Path Style="{StaticResource HardwareIconPath}"/>
+          </Border>
+          <TextBlock Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource HardwareCell}" FontWeight="SemiBold" Margin="6,0,0,0"/>
+        </Grid>
+        <TextBlock Text="{Binding Minimum}" Style="{StaticResource HardwareMinimum}" TextWrapping="Wrap" Margin="30,4,0,0"/>
+      </StackPanel>
+    </DataTemplate>
   </Window.Resources>
   <Grid Margin="18">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -83,54 +97,67 @@
           <TextBlock x:Name="CompatibilityHint" TextWrapping="Wrap" FontWeight="Normal" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
           <WrapPanel Grid.Row="1" Margin="0,0,0,10">
             <Button x:Name="CheckButton" Click="Check_Click" Margin="0,0,8,4"/>
+            <Button x:Name="Requirements10Button" Click="Requirements10_Click" Margin="0,0,8,4"/>
             <Button x:Name="RequirementsButton" Click="Requirements_Click" Margin="0,0,8,4"/>
+            <Button x:Name="RequirementsServerButton" Click="RequirementsServer_Click" Margin="0,0,8,4"/>
           </WrapPanel>
-          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ScrollViewer x:Name="HardwareScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" CanContentScroll="False">
             <StackPanel>
-              <TextBlock x:Name="CompatibilityEmpty" FontWeight="Normal" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0" TextWrapping="Wrap"/>
-              <StackPanel x:Name="CompatibilityResults" Visibility="Collapsed">
-                <Border Padding="12,9" Background="{DynamicResource Panel2Brush}" CornerRadius="6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,0,8">
-                  <StackPanel>
-                    <TextBlock x:Name="CompatibilitySummary" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <WrapPanel Margin="0,5,0,0">
-                      <TextBlock x:Name="PassSummary" Foreground="{DynamicResource CheckPassBrush}" FontSize="13" Margin="0,0,15,2"/>
-                      <TextBlock x:Name="FailSummary" Foreground="{DynamicResource CheckFailBrush}" FontSize="13" Margin="0,0,15,2"/>
-                      <TextBlock x:Name="ReviewSummary" Foreground="{DynamicResource CheckReviewBrush}" FontSize="13" Margin="0,0,0,2"/>
-                    </WrapPanel>
-                  </StackPanel>
-                </Border>
-                <!-- Header and rows live in the same scroll viewport; identical column widths stay aligned. -->
-                <Border CornerRadius="6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="{DynamicResource PanelBrush}">
-                  <StackPanel>
-                    <Border Background="{DynamicResource Panel2Brush}" CornerRadius="5,5,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                      <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.12*"/><ColumnDefinition Width="1.85*"/><ColumnDefinition Width="1.62*"/><ColumnDefinition Width="66"/></Grid.ColumnDefinitions>
-                        <TextBlock x:Name="HardwareNameHeader" Style="{StaticResource HardwareHeader}"/>
-                        <TextBlock x:Name="HardwareValueHeader" Grid.Column="1" Style="{StaticResource HardwareHeader}"/>
-                        <TextBlock x:Name="HardwareMinimumHeader" Grid.Column="2" Style="{StaticResource HardwareHeader}"/>
-                        <TextBlock x:Name="HardwareStatusHeader" Grid.Column="3" Style="{StaticResource HardwareHeader}" TextAlignment="Center" Margin="1,7"/>
-                      </Grid>
-                    </Border>
-                    <ItemsControl x:Name="HardwareRows" HorizontalContentAlignment="Stretch">
-                      <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="HorizontalAlignment" Value="Stretch"/></Style></ItemsControl.ItemContainerStyle>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                          <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                            <Grid MinHeight="40">
-                              <Grid.ColumnDefinitions><ColumnDefinition Width="1.12*"/><ColumnDefinition Width="1.85*"/><ColumnDefinition Width="1.62*"/><ColumnDefinition Width="66"/></Grid.ColumnDefinitions>
-                              <TextBlock Text="{Binding Name}" Style="{StaticResource HardwareCell}" FontWeight="SemiBold"/>
-                              <TextBlock Grid.Column="1" Text="{Binding Current}" Style="{StaticResource HardwareCell}"/>
-                              <TextBlock Grid.Column="2" Text="{Binding Minimum}" Style="{StaticResource HardwareMinimum}"/>
-                              <Border Grid.Column="3" Style="{StaticResource HardwareIcon}" ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}">
-                                <Path Style="{StaticResource HardwareIconPath}"/>
-                              </Border>
-                            </Grid>
-                          </Border>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
-                </Border>
+              <TextBlock x:Name="CompatibilityEmpty" Width="{Binding ViewportWidth, ElementName=HardwareScroll}" HorizontalAlignment="Left" FontWeight="Normal" Foreground="{DynamicResource MutedBrush}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+              <StackPanel x:Name="CompatibilityResults" Visibility="Collapsed" MinWidth="850" Width="{Binding ViewportWidth, ElementName=HardwareScroll}" HorizontalAlignment="Left">
+                <TextBlock x:Name="CompatibilitySummary" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <UniformGrid Columns="3" Margin="0,0,0,10">
+                  <Border Margin="0,0,4,0" Padding="9,8" Background="{DynamicResource Panel2Brush}" CornerRadius="7" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                      <TextBlock x:Name="Windows10Title" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="Windows10Summary" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Margin="4,0" Padding="9,8" Background="{DynamicResource Panel2Brush}" CornerRadius="7" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                      <TextBlock x:Name="Windows11Title" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="Windows11Summary" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Margin="4,0,0,0" Padding="9,8" Background="{DynamicResource Panel2Brush}" CornerRadius="7" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                    <StackPanel>
+                      <TextBlock x:Name="WindowsServerTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="WindowsServerSummary" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,0"/>
+                    </StackPanel>
+                  </Border>
+                </UniformGrid>
+                <!-- Header and rows share one two-axis viewport; the scrollbar stays accessible at the bottom. -->
+                  <Border CornerRadius="6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="{DynamicResource PanelBrush}">
+                    <StackPanel>
+                      <Border Background="{DynamicResource Panel2Brush}" CornerRadius="5,5,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="1.65*"/></Grid.ColumnDefinitions>
+                          <TextBlock x:Name="HardwareNameHeader" Style="{StaticResource HardwareHeader}"/>
+                          <TextBlock x:Name="HardwareValueHeader" Grid.Column="1" Style="{StaticResource HardwareHeader}"/>
+                          <TextBlock x:Name="Windows10Header" Grid.Column="2" Style="{StaticResource HardwareHeader}"/>
+                          <TextBlock x:Name="Windows11Header" Grid.Column="3" Style="{StaticResource HardwareHeader}"/>
+                          <TextBlock x:Name="WindowsServerHeader" Grid.Column="4" Style="{StaticResource HardwareHeader}"/>
+                        </Grid>
+                      </Border>
+                      <ItemsControl x:Name="HardwareRows" HorizontalContentAlignment="Stretch">
+                        <ItemsControl.ItemContainerStyle><Style TargetType="ContentPresenter"><Setter Property="HorizontalAlignment" Value="Stretch"/></Style></ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                              <Grid MinHeight="46">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="1.65*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource HardwareCell}" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Current}" Style="{StaticResource HardwareCell}"/>
+                                <ContentControl Grid.Column="2" Content="{Binding Windows10}" ContentTemplate="{StaticResource HardwareResultCell}" HorizontalContentAlignment="Stretch"/>
+                                <ContentControl Grid.Column="3" Content="{Binding Windows11}" ContentTemplate="{StaticResource HardwareResultCell}" HorizontalContentAlignment="Stretch"/>
+                                <ContentControl Grid.Column="4" Content="{Binding WindowsServer}" ContentTemplate="{StaticResource HardwareResultCell}" HorizontalContentAlignment="Stretch"/>
+                              </Grid>
+                            </Border>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </Border>
                 <TextBlock x:Name="CompatibilityNote" Margin="0,9,0,2" FontSize="12" FontWeight="Normal" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
               </StackPanel>
             </StackPanel>

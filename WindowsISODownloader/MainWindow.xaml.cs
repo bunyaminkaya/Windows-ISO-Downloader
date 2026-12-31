@@ -270,7 +270,7 @@ public partial class MainWindow : Window
 
     private void ArchitectureCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (VersionCombo != null && ProductCombo != null && SelectedProduct() == "Windows 11")
+        if (VersionCombo != null && ProductCombo != null && SelectedProduct() is ("Windows 11" or "Windows 10"))
             _ = RefreshWindowsReleaseAsync();
     }
 

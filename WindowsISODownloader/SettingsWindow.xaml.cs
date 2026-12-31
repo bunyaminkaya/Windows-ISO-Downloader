@@ -68,7 +68,7 @@ public partial class SettingsWindow : Window
         AutomationProperties.SetName(ManagedDownloadsButton, ManagedDownloadsTitle.Text);
         AutomationProperties.SetHelpText(ManagedDownloadsButton, ManagedDownloadsDescription.Text);
         SystemToolsTitle.Text = T("ISO ve sistem araçları", "ISO and system tools");
-        SystemToolsDescription.Text = T("ISO içeriğini ve Windows 11 uyumluluğunu kontrol edin.", "Inspect ISO contents and Windows 11 compatibility.");
+        SystemToolsDescription.Text = T("ISO içeriğini ve Windows uyumluluğunu kontrol edin.", "Inspect ISO contents and Windows compatibility.");
         AutomationProperties.SetName(SystemToolsButton, SystemToolsTitle.Text);
         AutomationProperties.SetHelpText(SystemToolsButton, SystemToolsDescription.Text);
         SavedHint.Text = T("Değişiklikler otomatik kaydedilir.", "Changes are saved automatically.");
