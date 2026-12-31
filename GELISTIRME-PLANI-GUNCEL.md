@@ -1,28 +1,29 @@
 # Windows ISO Downloader — güncel 3 aşamalı geliştirme planı
 
-29 Aralık 2026 · v3.6.15 kaynak önizlemesi
+31 Aralık 2026 · v3.6.17 yayın hazırlığı (önceki kararlı yayın 3.6.16)
 
-## 1. Aşama — 9 teknik ve işlevsel geliştirme
-
-Kod hazır ifadesi kaynak önizlemesinde bulunduğunu gösterir; Windows derleme / işlev testleri tamamlanmadan bitmiş sayılmaz.
+## 1. Aşama — 10 teknik ve işlevsel geliştirme
 
 | Geliştirme | Öncelik | Durum |
 |---|---|---|
-| Otomatik güncelleme | Çok yüksek | Kod hazır — imzalı yayın yapılandırması ve gerçek Windows kurulum/geri alma testi bekliyor |
-| Dinamik sürüm kataloğu | Çok yüksek | Kod hazır; Windows kaynak testleri gerekli |
-| İndirme yöneticisi | Çok yüksek | Kod hazır |
-| İndirme geçmişi | Yüksek | Kod hazır |
-| ISO analiz aracı | Yüksek | Kod hazır |
-| Akıllı bağlantı yenileme | Yüksek | Kod hazır |
-| Bilgisayar uyumluluk kontrolü | Yüksek | Ön kontrol kodu ve tablo hazır; tüm donanım gereksinimleri otomatik doğrulanmaz |
-| Çok bağlantılı indirme | Orta | Kod hazır; sunucu desteğine bağlı |
-| Hız sınırlama | Orta | Kod hazır |
+| İmzalı otomatik güncelleme | Çok yüksek | Tamamlandı: kullanıcı 3.6.15 → 3.6.16 otomatik geçişini doğruladı |
+| Tek EXE paket yapısı | Yüksek | Tamamlandı; anahtar ve gömülü kaynaklar korunuyor |
+| Dinamik sürüm kataloğu | Çok yüksek | Tamamlandı; 4 canlı Microsoft ISO bağlantısı başarılı |
+| İndirme yöneticisi | Çok yüksek | WPF ve kuyruk regresyonları başarılı; tam ISO aktarımı saha testi |
+| İndirme geçmişi | Yüksek | Kalıcılık ve güvenli temizleme regresyonları başarılı |
+| ISO analiz aracı | Yüksek | Gerçek ISO salt okunur analiz başarılı (6 edisyon) |
+| Akıllı bağlantı yenileme | Yüksek | Regresyon başarılı; gerçek süre dolan bağlantı saha testi |
+| Çok bağlantılı indirme | Orta | Paralel aktarım ve geri dönüş regresyonları başarılı |
+| Hız sınırlama | Orta | Hız sınırı regresyonu başarılı; gerçek aktarım saha testi |
+| Windows uyumluluk kontrolü | Yüksek | Windows 10 / 11 / Server 2025 matrisi; .NET, WPF ve gerçek donanım sorgusu başarılı |
+
+Teknik geliştirme ve Windows çalışma zamanı doğrulamaları başarılı. Yayın öncesi x64/ARM64 final derlemeleri, güvenli paket imzaları ve canlı sürüm geçişi; gerçek ISO aktarımı ile fiziksel ARM64 cihaz doğrulaması ayrı izlenir.
 
 İptal edilen kapsam: ISO arşiv yöneticisi ve önyüklenebilir USB hazırlama. Bu iki ürün içi araç uygulamadan ve aktif yapılacaklar listesinden çıkarılmıştır.
 
 ## 2. Aşama — görsel tasarım
 
-Sol kategorili, erişilebilir ve DPI uyumlu ana ekran; Inter yazı tipi ve tutarlı düğme/açılır menü tasarımı, ürün bilgi paneli, kayıt konumu, ilerleme göstergesi, açık/koyu/sistem tema desteği. Ayarlar altında dil, tema, güncelleme kontrolü, indirme yöneticisi/geçmiş ve ISO/sistem araçları (yalnızca ISO analizi ve Windows 11 uyumluluğu). Hakkında ve geliştiricinin diğer araç bağlantıları korunur. v3.6.13: ana ekrandaki tanıtım bandı yerine sabit tema uyumlu alt durum çubuğu; Ayarlar kaydırma çubuğu boşluğu düzenlendi. v3.6.14: alt geliştirici bilgileri ayırıcı çizgi olmadan ana pencere arka planıyla bütünleşir. 
+Sol kategorili, erişilebilir ve DPI uyumlu ana ekran; Inter yazı tipi ve tutarlı düğme/açılır menü tasarımı, ürün bilgi paneli, kayıt konumu, ilerleme göstergesi, açık/koyu/sistem tema desteği. Ayarlar altında dil, tema, güncelleme kontrolü, indirme yöneticisi/geçmiş ve ISO/sistem araçları (yalnızca ISO analizi ve Windows 10 / 11 / Server 2025 uyumluluk ön kontrolü). Hakkında ve geliştiricinin diğer araç bağlantıları korunur. v3.6.13: ana ekrandaki tanıtım bandı yerine sabit tema uyumlu alt durum çubuğu; Ayarlar kaydırma çubuğu boşluğu düzenlendi. v3.6.14: alt geliştirici bilgileri ayırıcı çizgi olmadan ana pencere arka planıyla bütünleşir. 
 
 ## 3. Aşama — ürün kataloğu
 

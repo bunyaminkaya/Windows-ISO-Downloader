@@ -1,6 +1,8 @@
-# Release helper for v3.6.16. Only use the final GitHub draft packages.
+# Release helper. Only use the final GitHub draft packages for this source version.
 $ErrorActionPreference = 'Stop'
-$tag = 'v3.6.16'
+[xml]$project = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'WindowsISODownloader\WindowsISODownloader.csproj') -Raw
+$tag = 'v' + [string]$project.Project.PropertyGroup.Version
+if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid project version.' }
 $dir = Join-Path $PSScriptRoot 'IMZALANACAK-PAKETLER'
 $trust = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'WindowsISODownloader\UpdateTrust.json') -Raw | ConvertFrom-Json
 if (-not $trust.Modulus -or -not $trust.Exponent) {

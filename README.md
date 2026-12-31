@@ -1,17 +1,24 @@
-# Windows ISO Downloader 3.6.16
+# Windows ISO Downloader 3.6.17 Final
 
-Bünyamin Kaya tarafından geliştirilen bağımsız Windows indirme aracı. Microsoft ürünü değildir.
+Bünyamin Kaya tarafından geliştirilen bağımsız Windows indirme aracı. Microsoft ürünü değildir. Bu kaynak, 3.6.16 genel yayınının ardından hazırlanan 3.6.17 sürümüdür.
 
 Windows ISO ve desteklenen Microsoft kurulum dosyaları için ürün, sürüm, mimari ve dil seçimi sunar. x64 ve ARM64 uygulama paketleri bulunur.
 
 - [Son sürüm ve paketler](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/latest)
 - [Tanıtım ve kullanım](https://bunyaminkaya.github.io/Windows-ISO-Downloader/)
 - [Resmî indirme sayfası](https://bunyaminkaya.com/windows-iso-downloader/)
-- [Sürüm notları](SURUM-3.6.16.md)
+- [Sürüm notları](SURUM-3.6.17.md)
 - [Komut satırı kılavuzu](CLI-KILAVUZ.md)
-- [Doğrulama raporu](DOGRULAMA-RAPORU.md)
+- [Doğrulama raporu](DOGRULAMA-RAPORU-3.6.17.md)
 
-## 3.6.16 ile gelen yenilikler
+## 3.6.17 teknik geliştirmeleri
+
+- Windows 10, Windows 11 ve Windows Server 2025 donanım ön kontrol matrisi.
+- Windows 10 mimari geçişinde dinamik katalog yenilemesi ve önbellek süre sınırı düzeltildi.
+- Çok bağlantılı indirme, hız sınırlama, seçili ISO'yu sıraya alma, bekleme/duraklatma, yeniden deneme, indirme geçmişi ve ISO analizi için genişletilmiş regresyon testleri.
+- Windows'ta `TEKNIK-TESTLERI-CALISTIR.cmd` ile .NET ve WPF testleri; isteğe bağlı mevcut ISO ve canlı Microsoft bağlantı çözümleme testleri.
+
+## Önceki sürümden korunan özellikler
 
 - Tek EXE içeren x64 ve ARM64 ZIP paketleri; Fido ve lisanslar gömülü.
 - v3.6.15 için dört dosyalı imzalı geçiş arşivleri, yeni kurulumlar için tek EXE.
@@ -23,8 +30,12 @@ Windows ISO ve desteklenen Microsoft kurulum dosyaları için ürün, sürüm, m
 - Önceki Office, Server, indirme ve doğrulama özellikleri korunuyor. ISO erişimi Microsoft kaynaklarına bağlıdır.
 
 
-Normal ZIP içinden yalnızca Windows ISO Downloader.exe dosyasını çıkarın. Özel sürüme/mimariye uygun -IMZALI.zip paketleri v3.6.15 otomatik geçişi içindir; elle indirmeniz gerekmez. Paketler self-contained'dır; .NET SDK gerekmez. Her ZIP için RSA-3072 .sig dosyası yayınlanır; EXE dosyaları Authenticode ile imzalanmamıştır.
+Normal ZIP içinden yalnızca Windows ISO Downloader.exe dosyasını çıkarın. Özel sürüme/mimariye uygun -IMZALI.zip paketleri v3.6.15 otomatik geçişi içindir; elle indirmeniz gerekmez. Paketler self-contained'dır; .NET SDK gerekmez. Genel yayında her ZIP için ayrı RSA-3072 .sig dosyası bulunur; EXE dosyaları Authenticode ile imzalanmamıştır.
 
 Kaynak derleme: `dotnet publish WindowsISODownloader/WindowsISODownloader.csproj -c Release -r win-x64 --self-contained true` (ARM64 için `win-arm64`).
 
 İndirilen değerlendirme ürünlerinin süre ve lisans koşulları geçerlidir. Dosya indirmek kullanım veya etkinleştirme hakkı vermez. Fido ayrı bir GPL-3.0-or-later bileşenidir; lisans metni dağıtıma dahildir.
+
+## Doğrulama
+
+31 Aralık 2026: Windows .NET 8 Release derlemesi 0 uyarı/0 hata; 11 kaynak testi, 61 kaynak hazırlama kontrolü, 1190 boyut/DPI kontrolü, 240 gerçek WPF öğe kontrolü, kuyruk ve tema regresyonları başarılı. Kullanıcı Windows üzerinde gerçek donanım sorgusunu, dört canlı Microsoft ISO bağlantısını ve salt okunur install.wim analizini (6 edisyon) doğruladı. Gerçek ISO aktarımı, fiziksel ARM64 cihaz testi ve 3.6.16 → 3.6.17 saha güncellemesi ayrı doğrulamalardır.
