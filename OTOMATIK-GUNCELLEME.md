@@ -1,3 +1,5 @@
+> **Güncel v3.6.18:** Yeni PFX anahtarına bir defalık manuel geçiş aşağıda açıklanır.
+
 > **v3.6.16:** Tek EXE ve geçiş paketi kuralları için [TEK-EXE-GECIS.md](TEK-EXE-GECIS.md) belgesine bakın. Aşağıdaki dört dosyalı akış 3.6.15 ile geriye uyumludur.
 
 # Windows ISO Downloader — güvenli otomatik güncelleme (3.6.12)
@@ -19,25 +21,20 @@ Kullanıcının ISO dosyaları, %LOCALAPPDATA%\WID içindeki tema/dil, seçimler
 - Mevcut ve yeni EXE, Windows Authenticode ile geçerli aynı sertifikaya (aynı thumbprint) sahipse otomatik güncellenebilir. Sertifika rotasyonu bu eşleşmeyi değiştirebilir.
 - İmzasız CI EXE'leri için önerilen yöntem, ayrı RSA-3072 yayın imzası ve uygulamanın içine gömülen sabit bir açık anahtardır. SHA-256 her iki yöntemde de zorunludur.
 
-Varsayılan kaynakta açık anahtar bilgisi boştur; özel anahtar pakette yoktur. İmzasız paketin otomatik kurulması için aşağıdaki yayıncı adımlarını bir defa uygulayın. Daha önce yayımlanan 3.6.11 ve önceki sürümler yeni otomatik kurulum kodunu içermediğinden ilk 3.6.12 kurulumu elle yapılmalıdır.
+## v3.6.18 — yayıncı anahtarı geçişi
 
-### Bünyamin Kaya — imzasız GitHub CI paketleri için
+Önceki özel anahtar Windows yeniden kurulduğunda kayboldu. Yeni RSA-3072 anahtar, parola korumalı AES256_SHA256 PFX ve ayrı yedek ile oluşturuldu. Eski 3.6.17 ve önceki uygulamalar yeni anahtarı kabul etmez; kullanıcılar 3.6.18'e resmi GitHub yayınından normal ZIP ile bir defa manuel geçer. Güvenlik kapısı değiştirilmez. Eski anahtarın kaybı nedeniyle kesintisiz otomatik rotasyon mümkün değildir.
 
-1. Kaynak ZIP'in tamamını yeni bir klasöre çıkarın.
-2. Kendi Windows hesabınızla PowerShell'de kök klasörde ` .\YAYIN-ANAHTARI-OLUSTUR.ps1 ` çalıştırın. Özel anahtar Windows kullanıcısının kriptografik anahtar deposunda oluşturulur ve dışarı aktarılmaz; kaynak içindeki `WindowsISODownloader/UpdateTrust.json` dosyasına yalnızca açık anahtar yazılır. Mevcut açık anahtarı sessizce değiştirmek yasaktır.
-3. Aynı kaynakla `WindowsISODownloader/Kurulum.cmd` çalıştırıp 3.6.12'yi kurun. GitHub kaynaklarına **aynı açık anahtarlı UpdateTrust.json** dosyasını dahil edin. Bundan sonraki tüm sürümler aynı dosyayı taşımalıdır.
-4. Her yeni sürümü test edip GitHub derlemesinden x64 ve ARM64 ZIP'lerini alın. Açık anahtar yapılandırılmışsa CI sürümü **taslak** olarak oluşturur; özel anahtar GitHub'a konmaz.
-5. Her iki değişmemiş ZIP'i, aynı Windows profilinde örneğin:
+### Yayıncı için
 
-   ```powershell
-   .\YAYIN-PAKETINI-IMZALA.ps1 -ZipPath '.\Windows-ISO-Downloader-win-x64.zip' -Tag 'v3.6.13'
-   .\YAYIN-PAKETINI-IMZALA.ps1 -ZipPath '.\Windows-ISO-Downloader-win-arm64.zip' -Tag 'v3.6.13'
-   ```
+1. WindowsISODownloader/UpdateTrust.json dosyasını sonraki sürümlerde aynen koruyun. Bu yalnız açık anahtardır.
+2. Özel dosya varsayılan olarak %LOCALAPPDATA%\BunyaminKaya\WID-YayinAnahtari\WID-Update-v2.pfx adresindedir. Parolayı ayrı ve güvenli saklayın. Bir kopyayı çevrimdışı fiziksel diskte saklayın. PFX/parola GitHub, kaynak ZIP veya ChatGPT'ye yüklenmez.
+3. Windows yeniden kurulduğunda yedek PFX'i kullanın. YAYIN-ANAHTARI-OLUSTUR.ps1 tarihsel adına rağmen yalnız mevcut anahtarı doğrular, yeni anahtar oluşturmaz.
+4. GitHub CI tamamlanınca **yeni taslak** üzerinden dört ZIP ve SHA256SUMS.txt dosyasını IMZALANACAK-PAKETLER klasörüne indirin. Eski 3.6.18 taslağı reddedilir.
+5. FINAL-PAKETLERI-IMZALA.cmd çalıştırın; EVET ve PFX parolasını girin. PFX yalnız geçici olarak belleğe yüklenir. Betik açık anahtarı, paket SHA-256, EXE sürümü, mimarisi, gömülü açık anahtarı ve imzayı doğrular. Dört adet .zip.sig oluşur.
+6. ZIP dosyalarını değiştirmeden imzaları aynı taslak sürümüne yükleyin; imzalar açık anahtarla doğrulanmadan genel yayın açmayın.
 
-   Her ZIP'in yanında ayrı `.zip.sig` dosyası oluşur. Gerçek hedef sürüm etiketini kullanın. Betik EXE sürümünü ve mimarisini denetler; imzalamadan önce paketi kendiniz test edin. İmzadan sonra ZIP'i değiştirmeyin.
-6. GitHub taslak sürümüne her ZIP'in eşleşen `.sig` dosyasını yükleyin, ZIP ve SHA256SUMS dosyasının mevcut olduğunu doğrulayın ve sürümü yayımlayın. Kullanıcılar ilk kurulumdan sonraki sürümleri Ayarlar'dan otomatik yükleyebilir.
-
-Açık anahtar yapılandırılmışsa eksik, yanlış veya değiştirilmiş imza kabul edilmez; Authenticode yöntemine sessiz geri dönüş yapılmaz. İmza, depo adı, sürüm etiketi, mimari, gerçek ZIP adı/boyutu ve SHA-256 değerini bağlar. Özel anahtarın bulunduğu Windows profilinin güvenli devamlılığını sağlayın. Anahtar kaybı durumunda otomatik güven zinciri devam edemez; yeni güven anahtarını taşıyan bir manuel kurulum gerekir.
+Açık anahtar yapılandırılmışsa yanlış/eksik imza kabul edilmez; Authenticode yöntemine sessiz geri dönüş yoktur. İmza biçimi ve güvenli yedek/geri alma akışı değişmemiştir. PFX sertifikası EXE Authenticode imzası değildir.
 
 ## Olağanüstü durum / yedek
 

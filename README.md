@@ -11,6 +11,10 @@ Windows ISO ve desteklenen Microsoft kurulum dosyaları için ürün, sürüm, m
 - [Komut satırı kılavuzu](CLI-KILAVUZ.md)
 - [Doğrulama raporu](DOGRULAMA-RAPORU-3.6.18.md)
 
+## Mevcut kullanıcılar için önemli
+
+Önceki yayıncı özel anahtarı Windows yeniden kurulduğunda kaybolmuştur. 3.6.18 yeni RSA-3072 açık anahtarı ile derlenir. 3.6.17 ve öncesinden **bir defaya mahsus manuel geçiş** gereklidir: [yayın sayfasından](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/tag/v3.6.18) uygun ZIP'i indirin, SHA-256 kontrolü yapın, eski uygulamayı kapatın ve EXE'yi yedekleyip değiştirin. İmza denetimi devre dışı bırakılmaz. Sonraki sürümler aynı yeni anahtarla imzalandığında otomatik güncelleme yeniden kullanılabilir.
+
 ## 3.6.18 — İndirme iş akışı
 - Windows 10/11 ISO indirmeleri ve İndirme yöneticisi aynı sırayı kullanır.
 - Ana ekrandaki Duraklat düğmesi, duraklatma bittiğinde Devam et olur; aynı hedef dosya ve seçimle sürdürür.
@@ -30,7 +34,7 @@ Windows ISO ve desteklenen Microsoft kurulum dosyaları için ürün, sürüm, m
 ## Önceki sürümden korunan özellikler
 
 - Tek EXE içeren x64 ve ARM64 ZIP paketleri; Fido ve lisanslar gömülü.
-- v3.6.15 için dört dosyalı imzalı geçiş arşivleri, yeni kurulumlar için tek EXE.
+- Dört dosyalı uyumluluk arşivleri ve yeni kurulumlar için tek EXE; eski açık anahtardan otomatik geçiş yoktur.
 - Güncelleme sonrası değiştirilmemiş eski yardımcı dosyalar geri alınabilir arşive taşınır.
 
 - Windows 11 26H2 ve 25H2 ISO seçenekleri: x64 ve ARM64. Windows 10 22H2: x64 ve x86.
@@ -39,7 +43,7 @@ Windows ISO ve desteklenen Microsoft kurulum dosyaları için ürün, sürüm, m
 - Önceki Office, Server, indirme ve doğrulama özellikleri korunuyor. ISO erişimi Microsoft kaynaklarına bağlıdır.
 
 
-Normal ZIP içinden yalnızca Windows ISO Downloader.exe dosyasını çıkarın. Özel sürüme/mimariye uygun -IMZALI.zip paketleri v3.6.15 otomatik geçişi içindir; elle indirmeniz gerekmez. Paketler self-contained'dır; .NET SDK gerekmez. Genel yayında her ZIP için ayrı RSA-3072 .sig dosyası bulunur; EXE dosyaları Authenticode ile imzalanmamıştır.
+Normal ZIP içinden yalnızca Windows ISO Downloader.exe dosyasını çıkarın. Özel sürüme/mimariye uygun -IMZALI.zip paketleri dört dosyalı biçim uyumluluğu içindir; elle indirmeniz gerekmez. Paketler self-contained'dır; .NET SDK gerekmez. Genel yayında her ZIP için ayrı RSA-3072 .sig dosyası bulunur; EXE dosyaları Authenticode ile imzalanmamıştır.
 
 Kaynak derleme: `dotnet publish WindowsISODownloader/WindowsISODownloader.csproj -c Release -r win-x64 --self-contained true` (ARM64 için `win-arm64`).
 

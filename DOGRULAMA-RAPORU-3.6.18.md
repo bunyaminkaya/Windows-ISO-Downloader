@@ -17,3 +17,11 @@
 - Windows 10 ve 11 aynı anda indirildi; kullanıcı ARM64 dışında sorun olmadığını bildirdi. Son çalıştırmada isteğe bağlı canlı bağlantı ve ISO bağlama testleri atlandı; Python bulunmadığı için statik testler yerelde atlandı, hazırlama ortamında başarılı.
 - Fiziksel ARM64 cihaz testi yapılamadı. ARM64 paketinin derleme ve yapısal denetimi yayın iş akışında yapılacaktır; bu fiziksel cihaz testi yerine geçmez.
 - 3.6.18 otomatik güncelleme saha testi, imzalar ve genel yayın sonrasında yapılabilir.
+
+
+## Yayıncı açık anahtarı geçişi
+
+- Windows yeniden kuruldu; eski özel anahtar bulunamadı. Kullanıcı yeni, yalnız açık RSA-3072 anahtarını sağladı. Yeni açık anahtar eskisinden farklıdır.
+- İlk taslakta her iki mimari derlemesi ve CI kontrolleri başarılıydı; eski güven anahtarı taşıyan paketler imzalanmayacak, genel yayın yapılmadı.
+- Yeni PFX imza betiği anahtarı geçici yükler, aynı açık anahtarı ve paketteki birebir gömülü güven kaynağını kontrol eder. Önceki 3.6.18 taslak ZIP hash'lerini reddeder.
+- Kullanıcı bir defa manuel geçmelidir. Uygulamanın RSA/PKCS1 SHA-256 imza doğrulama mantığı değiştirilmedi. Yeni anahtarlı otomatik güncelleme gerçek testi bir sonraki sürümde yapılabilir; fiziksel ARM64 testi hâlâ yapılmadı.

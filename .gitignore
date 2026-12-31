@@ -5,3 +5,12 @@
 *.user
 *.suo
 *.log
+
+# Never commit publisher private keys or signing input/output folders.
+*.pfx
+*.p12
+*.key
+*.pem
+IMZALANACAK-PAKETLER/*.zip
+IMZALANACAK-PAKETLER/*.sig
+IMZALANACAK-PAKETLER/SHA256SUMS.txt

@@ -1,6 +1,8 @@
-param(
+﻿param(
     [Parameter(Mandatory=$true)][string]$ZipPath,
-    [Parameter(Mandatory=$true)][ValidatePattern('^v\d+\.\d+\.\d+$')][string]$Tag
+    [Parameter(Mandatory=$true)][ValidatePattern('^v\d+\.\d+\.\d+$')][string]$Tag,
+    [string]$PfxPath,
+    [Security.SecureString]$PfxPassword
 )
 $ErrorActionPreference = 'Stop'
 $zip = Get-Item -LiteralPath $ZipPath
@@ -16,15 +18,21 @@ foreach ($a in @('x64','arm64')) {
 if (-not $arch) { throw 'ZIP name does not match release architecture/version.' }
 $trust = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'WindowsISODownloader\UpdateTrust.json') -Raw | ConvertFrom-Json
 if (-not $trust.Modulus -or -not $trust.Exponent) { throw 'Bootstrap the publisher key, then build with its public key before signing.' }
-$csp = [Security.Cryptography.CspParameters]::new(24)
-$csp.KeyContainerName = 'BunyaminKaya.WindowsISODownloader.Update.v1'
-$csp.KeyNumber = 2
-$csp.Flags = [Security.Cryptography.CspProviderFlags]::UseExistingKey
-$key = [Security.Cryptography.RSACryptoServiceProvider]::new(3072,$csp)
+# A password-protected PFX is loaded ephemerally. Never create or install a key here.
+. (Join-Path $PSScriptRoot 'PFX-YARDIMCI.ps1')
+if ([string]::IsNullOrWhiteSpace($PfxPath)) { $PfxPath = Get-WidPrimaryPfx }
+if (-not (Test-Path -LiteralPath $PfxPath -PathType Leaf)) { throw 'Private PFX missing. Restore your verified backup; never create a different key.' }
+$ownsPassword = $false
+$cert = $null
+$key = $null
 try {
-    $key.PersistKeyInCsp = $true
+    if ($null -eq $PfxPassword) { $PfxPassword = Read-Host 'PFX password' -AsSecureString; $ownsPassword = $true }
+    $cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new($PfxPath,$PfxPassword,[Security.Cryptography.X509Certificates.X509KeyStorageFlags]::EphemeralKeySet)
+    if (-not $cert.HasPrivateKey) { throw 'PFX does not contain a private key.' }
+    $key = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($cert)
+    if ($null -eq $key -or $key.KeySize -lt 3072) { throw 'At least RSA-3072 is required.' }
     $p = $key.ExportParameters($false)
-    if ($key.KeySize -lt 3072 -or [Convert]::ToBase64String($p.Modulus) -cne $trust.Modulus -or [Convert]::ToBase64String($p.Exponent) -cne $trust.Exponent) {
+    if ([Convert]::ToBase64String($p.Modulus) -cne $trust.Modulus -or [Convert]::ToBase64String($p.Exponent) -cne $trust.Exponent) {
         throw 'The signing key does not match the embedded publisher trust anchor.'
     }
     # Inspect the exact ZIP that is being signed. Never execute contents in the signing script.
@@ -41,6 +49,14 @@ try {
             if ($name -eq 'Windows ISO Downloader.exe') {
                 if ($entries[0].Length -gt 500000000) { throw 'Invalid EXE size.' }
                 [IO.Compression.ZipFileExtensions]::ExtractToFile($entries[0],$tmp,$false)
+            }
+        }
+        # All release builds from v3.6.18 use uncompressed single-file bundling.
+        # Refuse even a same-version EXE if the exact public trust resource is missing.
+        if ($v -ge [version]'3.6.18') {
+            $trustPath = Join-Path $PSScriptRoot 'WindowsISODownloader\UpdateTrust.json'
+            if (-not (Test-WidEmbeddedTrust $tmp $trustPath)) {
+                throw 'EXE does not contain the exact current public trust anchor. Download the rebuilt draft; never sign the old draft.'
             }
         }
         $product = [Diagnostics.FileVersionInfo]::GetVersionInfo($tmp).ProductVersion.Split('+')[0]
@@ -63,8 +79,8 @@ try {
     $size = $zip.Length.ToString([Globalization.CultureInfo]::InvariantCulture)
     $message = @('WID-UPDATE-V1','bunyaminkaya/Windows-ISO-Downloader',$Tag,$arch,$zip.Name,$size,$hash,'') -join "`n"
     $bytes = [Text.Encoding]::UTF8.GetBytes($message)
-    $signature = $key.SignData($bytes,'SHA256')
-    if (-not $key.VerifyData($bytes,'SHA256',$signature)) { throw 'Signature self-check failed.' }
+    $signature = $key.SignData($bytes,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
+    if (-not $key.VerifyData($bytes,$signature,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)) { throw 'Signature self-check failed.' }
     $destination = $zip.FullName+'.sig'
     $out = [IO.FileStream]::new($destination,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
     try { $data = [Text.Encoding]::ASCII.GetBytes([Convert]::ToBase64String($signature)); $out.Write($data,0,$data.Length); $out.Flush($true) }
@@ -72,4 +88,8 @@ try {
     Write-Host "Signature created: $destination" -ForegroundColor Green
     Write-Host "SHA256: $hash"
     Write-Host 'Upload the unchanged ZIP and its matching .sig asset to the exact GitHub release tag.'
-} finally { $key.Dispose() }
+ } finally {
+    if ($key) { $key.Dispose() }
+    if ($cert) { $cert.Dispose() }
+    if ($ownsPassword -and $PfxPassword) { $PfxPassword.Dispose() }
+}
