@@ -56,20 +56,24 @@
         <Grid Background="{DynamicResource PanelBrush}">
           <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <ListBox x:Name="QueueList" ItemContainerStyle="{StaticResource ManagerListItemStyle}" Background="{DynamicResource PanelBrush}" BorderThickness="0"
-                   Foreground="{DynamicResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                   Foreground="{DynamicResource TextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="QueueSelection_Changed">
             <ListBox.ItemTemplate><DataTemplate>
               <StackPanel Margin="2,7">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <DockPanel LastChildFill="True">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,0" FontSize="13"/>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </DockPanel>
                 <TextBlock Text="{Binding Target}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MutedBrush}" Margin="0,4"/>
-                <ProgressBar Height="9" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}" IsIndeterminate="{Binding Indeterminate, Mode=OneWay}"/>
+                <ProgressBar Height="9" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource Panel2Brush}" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}" IsIndeterminate="{Binding Indeterminate, Mode=OneWay}"/>
                 <TextBlock Text="{Binding Detail}" Margin="0,6,0,0" TextWrapping="Wrap"/>
               </StackPanel>
             </DataTemplate></ListBox.ItemTemplate>
           </ListBox>
           <WrapPanel Grid.Row="1" Margin="8">
             <Button x:Name="PauseButton" Click="Pause_Click" Margin="0,0,8,6"/>
-            <Button x:Name="ResumeButton" Click="Resume_Click" Margin="0,0,8,6"/>
+            
             <Button x:Name="RemoveButton" Click="Remove_Click" Margin="0,0,8,6"/>
+            <Button x:Name="OfficialPageButton" Click="OfficialPage_Click" Margin="0,0,8,6" Visibility="Collapsed"/>
           </WrapPanel>
         </Grid>
       </TabItem>

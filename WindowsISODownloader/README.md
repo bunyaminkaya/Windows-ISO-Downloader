@@ -1,3 +1,7 @@
+# Windows ISO Downloader 3.6.18 — İndirme akışı güncellemesi
+
+Ana ekran ve indirme yöneticisi Windows 10/11 için ortak sırayı kullanır. Duraklat/Devam et, Yeni ISO indir ve doğrudan İndirmeler erişimi. Ayrıntılar: ../SURUM-3.6.18.md. Windows derleme ve çalıştırılan teknik testler başarılı; fiziksel ARM64 testi yapılamadı.
+
 # Windows ISO Downloader 3.6.17 Final
 
 Windows 10/11/Server 2025 uyumluluk matrisi, Windows 10 katalog yenileme ve genişletilmiş regresyon testleri. Ana kaynak klasöründeki TEKNIK-TESTLERI-CALISTIR.cmd ile testleri çalıştırın. Önceki sürüm notları artık tarihsel kayıttır.

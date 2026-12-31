@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Net;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 
 namespace WindowsISODownloader;
@@ -46,6 +48,15 @@ internal static class WindowsMediaCatalog
         (uri.Host.Equals("microsoft.com", StringComparison.OrdinalIgnoreCase) || uri.Host.EndsWith(".microsoft.com", StringComparison.OrdinalIgnoreCase)) &&
         uri.AbsolutePath.EndsWith(".iso", StringComparison.OrdinalIgnoreCase);
 
+    // Only a simple ISO basename is suitable for diagnostic output. Never
+    // include the signed query, URL, credentials, or arbitrary response text.
+    internal static string SafeMediaName(Uri uri)
+    {
+        if (!IsMicrosoftIsoUrl(uri)) return "unknown.iso";
+        var name = Uri.UnescapeDataString(Path.GetFileName(uri.AbsolutePath));
+        return Regex.IsMatch(name, @"^[A-Za-z0-9_.-]{1,180}\.iso$", RegexOptions.IgnoreCase) ? name : "unknown.iso";
+    }
+
     internal static bool MatchesRelease(Uri uri, string product, string release, string architecture)
     {
         if (!IsMicrosoftIsoUrl(uri) || !SupportsArchitecture(product, architecture)) return false;
@@ -76,5 +87,54 @@ internal static class WindowsMediaCatalog
         if (!Regex.IsMatch(filename, @"^(?:Win(?:dows)?[_ -]?)" + productNumber + @"(?![0-9])", RegexOptions.IgnoreCase)) return false;
         string archPattern = architecture.Equals("x86", StringComparison.OrdinalIgnoreCase) ? "(?:x86|x32)" : Regex.Escape(architecture);
         return Regex.IsMatch(filename, @"(?<![A-Za-z0-9])" + archPattern + @"(?:v\d+)?(?![A-Za-z0-9])", RegexOptions.IgnoreCase);
+    }
+}
+
+// An explicit provider refusal is not a damaged ISO or a transient file I/O error.
+// Do not classify it as IOException: the transfer engine would retry it.
+internal sealed class MicrosoftLinkRejectedException(string code, DateTimeOffset? retryAfter = null)
+    : InvalidOperationException("Microsoft ISO link request rejected (" + code + ").")
+{
+    internal string Code { get; } = code;
+    internal DateTimeOffset? RetryAfter { get; } = retryAfter;
+
+    // Inspect known indications only; never echo the provider's raw response.
+    internal static string? Detect(string response)
+    {
+        if (response.Contains("Sentinel marked this request as rejected", StringComparison.OrdinalIgnoreCase)) return "Sentinel";
+        if (response.Contains("715-123130", StringComparison.OrdinalIgnoreCase)) return "715-123130";
+        if (Regex.IsMatch(response, @"(?i)(?:HTTP(?: status)?[ :]+403\b|\(403\)\s*Forbidden)")) return "HTTP 403";
+        if (Regex.IsMatch(response, @"(?i)(?:HTTP(?: status)?[ :]+429\b|\(429\)\s*Too Many Requests)")) return "HTTP 429";
+        return null;
+    }
+}
+
+// One link-generation operation at a time, independent of the two-file
+// transfer queue. An explicit refusal stops subsequent generation attempts
+// for a local cooldown; never evade or automatically retry provider denial.
+internal sealed class MicrosoftLinkRequestGate
+{
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly Func<DateTimeOffset> _now;
+    internal static readonly TimeSpan Cooldown = TimeSpan.FromMinutes(10);
+    private DateTimeOffset _retryAfter;
+    private string _code = "Microsoft";
+    internal MicrosoftLinkRequestGate(Func<DateTimeOffset>? now = null) => _now = now ?? (() => DateTimeOffset.UtcNow);
+    internal async Task<Uri> RunAsync(Func<CancellationToken, Task<Uri>> resolve, CancellationToken token)
+    {
+        await _gate.WaitAsync(token);
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            if (_now() < _retryAfter) throw new MicrosoftLinkRejectedException(_code, _retryAfter);
+            try { return await resolve(token); }
+            catch (MicrosoftLinkRejectedException ex)
+            {
+                _code = ex.Code;
+                _retryAfter = _now() + Cooldown;
+                throw new MicrosoftLinkRejectedException(_code, _retryAfter);
+            }
+        }
+        finally { _gate.Release(); }
     }
 }

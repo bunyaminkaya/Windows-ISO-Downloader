@@ -714,8 +714,12 @@ function Get-Windows-Languages([int]$SelectedVersion, [object]$SelectedEdition)
 						Write-Host "=============================================================================="
 					}
 					if ($r.Errors) {
+                        # Respect explicit provider refusal; only retry other transient responses.
+                        $reason = [string]$r.Errors[0].Value
+                        if ($r.Errors[0].Type -eq 9) { throw "Microsoft link request rejected (715-123130)." }
+                        if ($reason -match 'Sentinel marked this request as rejected|715-123130|HTTP(?: status)?[ :]+(?:403|429)\b|\(403\)\s*Forbidden|\(429\)\s*Too Many Requests') { throw $reason }
 						if ($attempt++ -le 1) { continue }
-						throw $r.Errors[0].Value
+						throw $reason
 					}
 					foreach ($Sku in $r.Skus) {
 						if (!$languages.Contains($Sku.Language)) {

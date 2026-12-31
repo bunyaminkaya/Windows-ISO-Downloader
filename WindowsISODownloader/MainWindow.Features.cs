@@ -13,8 +13,8 @@ public partial class MainWindow
 {
     private string? _lastFile, _lastHash;
     private int _resultActions;
-    private void BeginResultAction() { _resultActions++; DownloadButton.IsEnabled=false; }
-    private void EndResultAction() { _resultActions--; DownloadButton.IsEnabled=_cancel==null && _resultActions==0; }
+    private void BeginResultAction() { _resultActions++; RefreshMainDownloadControls(); }
+    private void EndResultAction() { _resultActions--; if (_trackedJob != null) RenderTrackedJob(); RefreshMainDownloadControls(); }
     private UserSelections? _savedSelections = UserSelections.Load();
     private string _lastFolder = "";
     private System.Windows.Forms.NotifyIcon? _notification;

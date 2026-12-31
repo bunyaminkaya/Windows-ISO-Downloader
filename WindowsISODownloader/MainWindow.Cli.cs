@@ -5,10 +5,10 @@ namespace WindowsISODownloader;
 public partial class MainWindow
 {
     internal static async Task<int> RunCliAsync(string[] args) {
-        bool json=args.Contains("--json");using var cancel=new CancellationTokenSource();ConsoleCancelEventHandler handler=(_,e)=>{e.Cancel=true;cancel.Cancel();};Console.CancelKeyPress+=handler;
+        bool json=args.Contains("--json"); bool probe=args.Contains("--probe"); string diagnosticStage="Link resolution";using var cancel=new CancellationTokenSource();ConsoleCancelEventHandler handler=(_,e)=>{e.Cancel=true;cancel.Cancel();};Console.CancelKeyPress+=handler;
         try {
             var o=CliOptions.Parse(args);if(o.Values.ContainsKey("--ui-lang"))UiText.Language=o.Get("--ui-lang");
-            if(o.Flags.Contains("--help")){Console.WriteLine("Windows ISO Downloader "+RuntimeInfo.Version+"\n--product <"+string.Join('|',CliOptions.Products.Keys)+"> --release <id> --arch x64|arm64|x86 --lang Turkish --out <folder> --json\n--list | --url-only | --force | --expected-sha256 <hex>\nOffice: --channel Current|MonthlyEnterprise|SemiAnnual --languages tr-tr,en-us --exclude Access,Publisher --visio --project\nNo automatic installation. Exit codes: 0 success, 1 failure, 2 canceled. Use start /wait for the Windows GUI-subsystem executable.");return 0;}
+            if(o.Flags.Contains("--help")){Console.WriteLine("Windows ISO Downloader "+RuntimeInfo.Version+"\n--product <"+string.Join('|',CliOptions.Products.Keys)+"> --release <id> --arch x64|arm64|x86 --lang Turkish --out <folder> --json\n--list | --url-only | --probe | --force | --expected-sha256 <hex>\nOffice: --channel Current|MonthlyEnterprise|SemiAnnual --languages tr-tr,en-us --exclude Access,Publisher --visio --project\nNo automatic installation. Exit codes: 0 success, 1 failure, 2 canceled. Use start /wait for the Windows GUI-subsystem executable.");return 0;}
             var product=CliOptions.Products[o.Get("--product")];var token=cancel.Token;
             string arch=o.Get("--arch",RuntimeInformation.OSArchitecture==Architecture.Arm64?"arm64":"x64").ToLowerInvariant();
             if(!o.Values.ContainsKey("--arch") && product is "Windows 10" or "Windows Server" or "Office 2019")arch="x64";
@@ -38,6 +38,25 @@ public partial class MainWindow
                 if(o.Flags.Contains("--list")){Emit(new{product,releases=product=="Windows Server"?new[]{"2025","2022","2019","2016","2012R2","2012","2025VHDX","2022VHD","2019VHD","2008R2VHD","2008VHD","2003R2VHD"}:product=="Windows 11 LTSC"?new[]{"Enterprise","IoT"}:product=="Office 2016"?new[]{"ProPlusRetail","HomeBusinessRetail","HomeStudentRetail"}:new[]{"Latest"},note="Windows historical releases: use the exact bundled Fido catalog name; unsupported releases fail."},json);return 0;}
                 file=await ResolveCliFileAsync(product,release,arch,language,token);
             }
+            if(probe) {
+                // Same guarded resolver and transfer opener as GUI, but only
+                // request byte 0. Do not save or print the signed URL or body.
+                diagnosticStage="HTTP range probe";
+                using var response=await DownloadSafety.OpenAsync(DownloadClient,file.Url,token,end:0);
+                response.EnsureSuccessStatusCode();
+                var final=response.RequestMessage?.RequestUri??file.Url;
+                if(!DownloadSafety.HasExpectedFormat(file.Url,final,response.Content.Headers.ContentDisposition?.FileNameStar??response.Content.Headers.ContentDisposition?.FileName,".iso"))
+                    throw new InvalidDataException(UiText.T("Text_e19876e427ee"));
+                var range=response.Content.Headers.ContentRange;
+                bool supportsRange=response.StatusCode==System.Net.HttpStatusCode.PartialContent;
+                if(supportsRange && (range is null || range.From!=0 || range.To!=0 || !range.Length.HasValue))
+                    throw new InvalidDataException(UiText.T("Text_c37ccc46aee1"));
+                long? length=supportsRange ? range!.Length : response.Content.Headers.ContentLength;
+                if(length.HasValue && length.Value<100_000_000)
+                    throw new InvalidDataException(UiText.T("Text_fa100960595c"));
+                Emit(new{success=true,product,architecture=arch,language,host=final.Host,filename=WindowsMediaCatalog.SafeMediaName(final),http=(int)response.StatusCode,range=supportsRange,bytes=length},json);
+                return 0;
+            }
             if(o.Flags.Contains("--url-only")){Emit(new{product,release,architecture=arch,language,url=file.Url.AbsoluteUri,extension=file.Extension,sha256=file.Sha256,sha512=file.Sha512},json);return 0;}
             string folder=Path.GetFullPath(o.Get("--out",Environment.CurrentDirectory));Directory.CreateDirectory(folder);
             string name=o.Get("--product")+"_"+System.Text.RegularExpressions.Regex.Replace(release,"[^A-Za-z0-9.-]","_")+"_"+arch+file.Extension;string target=Path.Combine(folder,name);
@@ -51,7 +70,12 @@ public partial class MainWindow
                 configuration=OfficeWorkspace.CreateConfiguration(folder,arch=="x86"?"32":"64",language,product,officeOptions);await DownloadOfficePayloadAsync(target,configuration,token);
             }
             Emit(new{success=true,product,release,architecture=arch,language,file=target,sha256=hash,publisherHashVerified=expected!=null||file.Sha512!=null,officeConfiguration=configuration},json);return 0;
-        }catch(OperationCanceledException){Emit(new{success=false,error="Canceled; resumable partial files retained."},json);return 2;}catch(Exception ex){Emit(new{success=false,error=ex.Message},json);return 1;}finally{Console.CancelKeyPress-=handler;}
+        }catch(OperationCanceledException){Emit(new{success=false,error="Canceled; resumable partial files retained."},json);return 2;}catch(Exception ex){
+            if(probe) Emit(new{success=false,stage=diagnosticStage,restricted=ex is MicrosoftLinkRejectedException,error=DownloadManagerWindow.DescribeDownloadFailure(ex)},json);
+            else if(ex is MicrosoftLinkRejectedException) Emit(new{success=false,restricted=true,error=DownloadManagerWindow.DescribeDownloadFailure(ex)},json);
+            else Emit(new{success=false,error=ex.Message},json);
+            return 1;
+        }finally{Console.CancelKeyPress-=handler;}
     }
     private static async Task<string[]> QueryFidoReleasesAsync(string product,CancellationToken token) {
         string script=RuntimeInfo.GetFidoPath();using var fileLock=File.OpenRead(script);RuntimeInfo.VerifyFido(script);

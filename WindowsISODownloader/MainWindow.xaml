@@ -202,15 +202,17 @@
                     </StackPanel>
 
                     <WrapPanel x:Name="DownloadActions" Grid.Row="3" Margin="0,18,0,0" VerticalAlignment="Top">
-                        <Button x:Name="DownloadButton" MinWidth="350" MinHeight="58" Margin="0,0,12,8"
+                        <Button x:Name="DownloadButton" MinWidth="300" MinHeight="58" Margin="0,0,12,8"
                                 Background="{DynamicResource PrimaryButtonBrush}"
                                 Foreground="{DynamicResource PrimaryButtonTextBrush}" BorderBrush="{DynamicResource PrimaryButtonBorderBrush}"
                                 Click="DownloadButton_Click">
                             <TextBlock x:Name="DownloadButtonText" Text="Dosyayı indir"
                                        Foreground="{DynamicResource PrimaryButtonTextBrush}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
                         </Button>
-                        <Button x:Name="CancelButton" Content="İptal" MinWidth="220" MinHeight="58" FontSize="22"
+                        <Button x:Name="CancelButton" Content="Duraklat" MinWidth="190" MinHeight="58" FontSize="18"
                                 Margin="0,0,12,8" Click="CancelButton_Click" IsEnabled="False"/>
+                        <Button x:Name="DownloadsShortcutButton" Content="İndirmeler" MinWidth="190" MinHeight="58" FontSize="18"
+                                Margin="0,0,12,8" Click="DownloadsShortcutButton_Click"/>
                         <Button x:Name="OfficeOptionsButton" Click="OfficeOptionsButton_Click" Content="Office seçenekleri"
                                 MinHeight="58" Visibility="Collapsed" Margin="0,0,0,8"/>
                     </WrapPanel>

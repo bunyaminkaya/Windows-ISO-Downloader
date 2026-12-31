@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         Closed += (_, _) => App.ThemeChanged -= ApplyTitleBarTheme;
         ApplyTitleBarTheme();
         InitializeFeatures();
+        RefreshMainDownloadControls();
         InitializeUpdateCloseGuard();
         InitializeManagedDownloads();
     }
@@ -72,7 +73,7 @@ public partial class MainWindow : Window
         ArchitectureLabel.Text = App.T("Text_cd74053c5481");
         FileLanguageLabel.Text = App.T("Text_4c88961929c3");
         DownloadButtonText.Text = App.T("Text_9de4149fb971");
-        CancelButton.Content = App.T("Text_858e4ba7a29f");
+        RefreshMainDownloadControls();
         DownloadHeading.Text = App.T("Text_728a3f41089b");
         AboutButtonText.Text = App.T("Text_4efca0d10c5f");
         System.Windows.Automation.AutomationProperties.SetName(AboutButton, AboutButtonText.Text);
@@ -88,6 +89,7 @@ public partial class MainWindow : Window
             SelectTag(ArchitectureCombo, architecture);
             SelectTag(LanguageCombo, fileLanguage);
         }
+        if (_trackedJob != null) RenderTrackedJob();
     }
 
     private static void SelectTag(ComboBox combo, string tag)
@@ -209,9 +211,9 @@ public partial class MainWindow : Window
         if (AdditionalCatalog.Supports(product)) SelectTag(ArchitectureCombo, System.Runtime.InteropServices.RuntimeInformation.OSArchitecture==Architecture.Arm64?"arm64":"x64");
         if (product is "Windows 11" or "Microsoft Edge" or "Microsoft PowerToys" or "Visual Studio Code") SelectTag(ArchitectureCombo, _savedSelections?.Architecture ?? (RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "ARM64" : "x64"));
         LanguageCombo.SelectedIndex = 0;
-        DownloadButton.IsEnabled = _cancel == null && _resultActions == 0;
+        RefreshMainDownloadControls();
         if (product is "Windows 11" or "Windows 10") { _ = RefreshWindowsReleaseAsync(); _ = AddHistoricalReleasesAsync(product); }
-        if (_cancel == null)
+        if (_cancel == null && _trackedJob == null)
         {
             StatusText.Text = App.T("Text_ce313ea4ba99");
             DetailsText.Text = product switch
@@ -321,7 +323,8 @@ public partial class MainWindow : Window
             {
                 (VersionCombo.Items[0] as ComboBoxItem)!.Content = App.T("Text_0210456b4705");
                 (VersionCombo.Items[0] as ComboBoxItem)!.Tag = "Latest";
-                DetailsText.Text = ex.Message + App.T("Text_8f3c3876c216");
+                if (_trackedJob == null) DetailsText.Text = ex.Message + App.T("Text_8f3c3876c216");
+                else ProductInfoText.Text = ex.Message + App.T("Text_8f3c3876c216");
             }
         }
     }
@@ -353,7 +356,7 @@ public partial class MainWindow : Window
             if (SelectedProduct() == "Microsoft Edge" && VersionCombo.Items.Count > 0)
                 (VersionCombo.Items[0] as ComboBoxItem)!.Content = "Stable " + release.Version;
         }
-        catch (Exception ex) { if (SelectedProduct() == "Microsoft Edge") DetailsText.Text = App.T("Text_843055c2a695") + ex.Message; }
+        catch (Exception ex) { if (SelectedProduct() == "Microsoft Edge") { if (_trackedJob == null) DetailsText.Text = App.T("Text_843055c2a695") + ex.Message; else ProductInfoText.Text = App.T("Text_843055c2a695") + ex.Message; } }
     }
     private async Task UpdateServerVersionAsync()
     {
@@ -367,7 +370,7 @@ public partial class MainWindow : Window
             if (SelectedProduct() == "Windows Server" && VersionCombo.Items.Count > 0 && (VersionCombo.Items[0] as ComboBoxItem)?.Tag?.ToString() == "2025")
                 (VersionCombo.Items[0] as ComboBoxItem)!.Content = match.Success ? App.T("Text_1d7ecdebf191") + match.Groups[1].Value + ")" : "Server 2025 Evaluation";
         }
-        catch (Exception ex) { if (SelectedProduct() == "Windows Server") DetailsText.Text = App.T("Text_c06398d11400") + ex.Message; }
+        catch (Exception ex) { if (SelectedProduct() == "Windows Server") { if (_trackedJob == null) DetailsText.Text = App.T("Text_c06398d11400") + ex.Message; else ProductInfoText.Text = App.T("Text_c06398d11400") + ex.Message; } }
     }
 
     private async Task UpdateOfficeVersionAsync()
@@ -379,7 +382,7 @@ public partial class MainWindow : Window
             if (SelectedProduct() == "Office" && match.Success)
                 (VersionCombo.Items[0] as ComboBoxItem)!.Content = "Microsoft 365 Apps (ODT " + match.Groups[1].Value.Replace('-', '.') + ")";
         }
-        catch (Exception ex) { if (SelectedProduct() == "Office") DetailsText.Text = App.T("Text_aef9627fbabf") + ex.Message; }
+        catch (Exception ex) { if (SelectedProduct() == "Office") { if (_trackedJob == null) DetailsText.Text = App.T("Text_aef9627fbabf") + ex.Message; else ProductInfoText.Text = App.T("Text_aef9627fbabf") + ex.Message; } }
     }
 
     private async Task UpdatePowerToysVersionAsync()
@@ -390,7 +393,7 @@ public partial class MainWindow : Window
             if (SelectedProduct() == "Microsoft PowerToys" && VersionCombo.Items.Count > 0)
                 (VersionCombo.Items[0] as ComboBoxItem)!.Content = "PowerToys " + release.Version;
         }
-        catch (Exception ex) { if (SelectedProduct() == "Microsoft PowerToys") DetailsText.Text = App.T("Text_694e0cba819f") + ex.Message; }
+        catch (Exception ex) { if (SelectedProduct() == "Microsoft PowerToys") { if (_trackedJob == null) DetailsText.Text = App.T("Text_694e0cba819f") + ex.Message; else ProductInfoText.Text = App.T("Text_694e0cba819f") + ex.Message; } }
     }
 
     private string SelectedProduct() => (ProductCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Windows 11";
@@ -400,19 +403,14 @@ public partial class MainWindow : Window
 
     private async void DownloadButton_Click(object sender, RoutedEventArgs e)
     {
-        if (ManagedDownloadsBusy) { DetailsText.Text = Translate("İndirme yöneticisindeki işler tamamlanana veya duraklatılana kadar bekleyin.", "Wait until manager jobs finish or pause them."); return; }
-        if (_cancel != null || _resultActions > 0 || VersionCombo.SelectedItem==null || SelectedRelease()=="Loading") return;
+        if (_cancel != null || _resultActions > 0 || UpdateInstallBusy || _downloadManager?.Adding == true || VersionCombo.SelectedItem==null || SelectedRelease()=="Loading") return;
+        if (IsWindowsQueueProduct) { await StartManagedDownloadAsync(); return; }
+        if (ManagedDownloadsBusy) { MessageBox.Show(this, Translate("Diğer ürünleri indirmeden önce Windows ISO işlerini bitirin veya duraklatın.", "Finish or pause the Windows ISO jobs before downloading other products.")); return; }
         var selectedProduct = SelectedProduct();
         var selectedRelease = SelectedRelease();
         var isBundle = selectedProduct == "Windows Server" && ServerCatalog.IsBundle(selectedRelease);
         var selectedArch = SelectedArchitecture();
         var selectedLanguage = SelectedLanguage();
-        if (selectedProduct == "Windows 10" && selectedArch == "ARM64")
-        {
-            StatusText.Text = App.T("Text_fa0ed02a755b");
-            return;
-        }
-
         var extension = selectedProduct switch { "Office" or "Office 2019" or "Microsoft PowerToys" or "Visual Studio Code" => ".exe", "Microsoft Edge" => ".msi", "Sysinternals Suite" => ".zip", "Office 2016" => ".img", _ => ".iso" };
         if (AdditionalCatalog.Supports(selectedProduct))extension=AdditionalCatalog.Extension(selectedProduct);
         if(selectedProduct=="Windows Server" && ServerCatalog.IsVirtualDisk(selectedRelease))extension=selectedRelease=="2025VHDX"?".vhdx":".vhd";
@@ -448,12 +446,12 @@ public partial class MainWindow : Window
         string? officePackage = null;
         bool savedThisAttempt = false;
         string? expectedHash = null;
-        ManagedSelection? pinnedWindows = null;
+        if (_trackedJob != null) ForgetManagedJob(_trackedJob);
         _cancel = new CancellationTokenSource();
         ResultPanel.Visibility = Visibility.Collapsed;
         _officeConfig=null;InstallOfficeButton.Visibility=Visibility.Collapsed;OfficeOptionsButton.IsEnabled=false;
         DownloadButton.IsEnabled = false;
-        CancelButton.IsEnabled = true;
+        RefreshMainDownloadControls();
         ProductCombo.IsEnabled = VersionCombo.IsEnabled = ArchitectureCombo.IsEnabled = LanguageCombo.IsEnabled = false;
         RefreshSettingsState();
         TaskbarItemInfo.ProgressState = System.Windows.Shell.TaskbarItemProgressState.Indeterminate;
@@ -474,18 +472,8 @@ public partial class MainWindow : Window
             expectedHash = edge?.Sha256 ?? powerToys?.Sha256;
             var additional=AdditionalCatalog.Supports(selectedProduct)?await AdditionalCatalog.ResolveAsync(Client,selectedProduct,selectedRelease,selectedArch,_cancel.Token):null;
             expectedHash ??= additional?.Sha256;
-            if (selectedProduct is "Windows 11" or "Windows 10")
-            {
-                pinnedWindows = await PinWindowsSelectionAsync(selectedProduct, selectedRelease, selectedArch, selectedLanguage, _cancel.Token);
-                if (selectedRelease == "Latest" && versionMatch.Success && pinnedWindows.Release != versionMatch.Value)
-                {
-                    (VersionCombo.Items[0] as ComboBoxItem)!.Content = selectedProduct + " " + pinnedWindows.Release + " (Microsoft ISO)";
-                    throw new IOException(Translate("Microsoft sürümü değiştirdi. Yeni sürümü kontrol edip indirmeyi yeniden başlatın.", "Microsoft changed the release. Review it and start the download again."));
-                }
-            }
             Uri url = additional?.Url ?? (selectedProduct switch
             {
-                "Windows 11" or "Windows 10" => await pinnedWindows!.Resolve(_cancel.Token),
                 "Windows Server" => ServerCatalog.IsVirtualDisk(selectedRelease)?ServerCatalog.GetVirtualDisk(selectedRelease,selectedLanguage):ServerCatalog.GetIso(selectedRelease, selectedLanguage),
                 "Windows Embedded POSReady 2009" => ServerCatalog.PosReady2009,
                 "Microsoft Edge" => edge!.Url,
@@ -499,7 +487,7 @@ public partial class MainWindow : Window
             });
             _cancel.Token.ThrowIfCancellationRequested();
             StatusText.Text = App.T("Text_15b3b491cd03");
-            await DownloadFileAsync(url, partial, extension, _cancel.Token, expectedHash, pinnedWindows?.Resolve, pinnedWindows?.Release);
+            await DownloadFileAsync(url, partial, extension, _cancel.Token, expectedHash);
             try { await AdditionalCatalog.VerifySha512Async(partial,additional?.Sha512,_cancel.Token); }
             catch (IOException) {TryDelete(partial);throw;}
             File.Move(partial, target, true);
@@ -518,7 +506,7 @@ public partial class MainWindow : Window
             if (savedThisAttempt && _lastHash != null)
             {
                 ShowCompletedFile(target, _lastHash);
-                try { RecordDownload(selectedProduct, pinnedWindows?.Release ?? selectedRelease, selectedArch, selectedLanguage, target, _lastHash); }
+                try { RecordDownload(selectedProduct, selectedRelease, selectedArch, selectedLanguage, target, _lastHash); }
                 catch { MessageBox.Show(this, Translate("Dosya indirildi, ancak geçmişe yazılamadı.", "File downloaded, but history could not be saved.")); }
             }
             DownloadProgress.IsIndeterminate = false;
@@ -544,25 +532,33 @@ public partial class MainWindow : Window
             OfficeOptionsButton.IsEnabled=true;
             _cancel.Dispose();
             _cancel = null;
-            DownloadButton.IsEnabled = _resultActions == 0;
-            CancelButton.IsEnabled = false;
+            RefreshMainDownloadControls();
             ProductCombo.IsEnabled = VersionCombo.IsEnabled = ArchitectureCombo.IsEnabled = LanguageCombo.IsEnabled = true;
             RefreshSettingsState();
             DownloadProgress.IsIndeterminate = false;
         }
     }
 
-    private void CancelButton_Click(object sender, RoutedEventArgs e) => _cancel?.Cancel();
+    private void CancelButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cancel != null) { _cancel.Cancel(); CancelButton.IsEnabled = false; return; }
+        if (_trackedJob != null) _downloadManager?.ToggleJob(_trackedJob);
+    }
 
     private static async Task<Uri> ResolveCheckedWindowsUrlAsync(string product, WindowsMediaCatalog.Release release, string arch, string language, CancellationToken token)
     {
         var uri = await ResolveUrlAsync(product, release.EditionId, arch, language, token);
         if (!WindowsMediaCatalog.MatchesRelease(uri, product, release.Version, arch))
-            throw new IOException(App.T("Text_2f46ad6dde36"));
+            throw new IOException(App.T("Text_2f46ad6dde36") + " [" + WindowsMediaCatalog.SafeMediaName(uri) + "]");
         return uri;
     }
 
-    private static async Task<Uri> ResolveUrlAsync(string product, int editionId, string arch, string language, CancellationToken token, string release = "Latest")
+    private static readonly MicrosoftLinkRequestGate MicrosoftLinkGate = new();
+
+    private static Task<Uri> ResolveUrlAsync(string product, int editionId, string arch, string language, CancellationToken token, string release = "Latest") =>
+        MicrosoftLinkGate.RunAsync(ct => ResolveFidoUrlCoreAsync(product, editionId, arch, language, ct, release), token);
+
+    private static async Task<Uri> ResolveFidoUrlCoreAsync(string product, int editionId, string arch, string language, CancellationToken token, string release)
     {
         var script = RuntimeInfo.GetFidoPath();
         using var scriptLock = new FileStream(script, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -598,6 +594,8 @@ public partial class MainWindow : Window
         if (process.ExitCode != 0 || line == null || !Uri.TryCreate(line, UriKind.Absolute, out var uri))
         {
             var message = string.Join(" ", (output + " " + error).Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+            if (MicrosoftLinkRejectedException.Detect(message) is { } rejection)
+                throw new MicrosoftLinkRejectedException(rejection);
             throw new IOException(App.T("Text_8448a5a88cec") + (message.Length > 400 ? message[..400] : message));
         }
         return uri;
@@ -665,7 +663,7 @@ public partial class MainWindow : Window
     {
         var uri = await ResolveUrlAsync(product, 0, architecture, language, token, release);
         if (!WindowsMediaCatalog.MatchesRelease(uri, product, release, architecture))
-            throw new IOException(App.T("Text_2f46ad6dde36"));
+            throw new IOException(App.T("Text_2f46ad6dde36") + " [" + WindowsMediaCatalog.SafeMediaName(uri) + "]");
         return uri;
     }
 
