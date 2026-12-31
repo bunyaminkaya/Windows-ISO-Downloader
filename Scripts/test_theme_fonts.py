@@ -29,7 +29,7 @@ assert limit.get("FontSize")=="14" and limit.get("Height")=="38"
 assert all(e.get("FontSize")=="14" for e in limit.iter(w+"ComboBoxItem"))
 assert all(e.get("ItemContainerStyle")=="{StaticResource ManagerListItemStyle}" for e in manager.iter(w+"ListBox"))
 for p in root.glob("*.xaml"):
- text=p.read_text()
+ text=p.read_text(encoding="utf-8-sig")
  assert "Segoe UI" not in text and "Consolas" not in text
  if ET.parse(p).getroot().tag==w+"Window": assert ET.parse(p).getroot().get("FontFamily")=="{StaticResource AppFont}",p
 project=ET.parse(root/"WindowsISODownloader.csproj").getroot()
@@ -37,10 +37,10 @@ res={e.get("Include").replace("\\","/") for e in project.findall("./ItemGroup/Re
 fonts=sorted((root/"Assets/Fonts").glob("*.ttf"))
 assert len(fonts)==4
 assert all(p.relative_to(root).as_posix() in res for p in fonts)
-assert "Assets/Fonts/OFL.txt" in res and "SIL OPEN FONT LICENSE" in (root/"Assets/Fonts/OFL.txt").read_text()
+assert "Assets/Fonts/OFL.txt" in res and "SIL OPEN FONT LICENSE" in (root/"Assets/Fonts/OFL.txt").read_text(encoding="utf-8-sig")
 assert "WindowsISODownloader.INTER-OFL.txt" in (root/"WindowsISODownloader.csproj").read_text(encoding="utf-8-sig")
 # Quantitative contrast against both existing dark/light palettes.
-theme=(root/"App.xaml.cs").read_text()
+theme=(root/"App.xaml.cs").read_text(encoding="utf-8-sig")
 pairs=dict((k,(d,l)) for k,d,l in re.findall(r'Set\("([^"]+)", dark \? "(#[0-9A-Fa-f]{6})" : "(#[0-9A-Fa-f]{6})"\)',theme))
 def lum(hexcolor):
  values=[int(hexcolor[i:i+2],16)/255 for i in (1,3,5)]

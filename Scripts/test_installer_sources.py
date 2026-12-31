@@ -44,8 +44,8 @@ with TemporaryDirectory(prefix="wid-installer-") as temp:
         shutil.copyfile(source / name, dst)
         assert hashlib.sha256(dst.read_bytes()).digest() == hashlib.sha256((source / name).read_bytes()).digest()
     assert ET.parse(staged / manifest_path).getroot().tag.endswith("assembly")
-    assert "PerMonitorV2" in (staged / manifest_path).read_text()
-workflow = (root / ".github/workflows/build-windows.yml").read_text()
+    assert "PerMonitorV2" in (staged / manifest_path).read_text(encoding="utf-8-sig")
+workflow = (root / ".github/workflows/build-windows.yml").read_text(encoding="utf-8-sig")
 assert "Tests/InstallerSourceRegression.ps1" in workflow
 assert "dotnet publish $stagedProject" in workflow
 print(f"PASS: installer manifest and {len(files)} required/selected files present; simulated staging with Turkish characters/spaces; original DPI manifest retained.")

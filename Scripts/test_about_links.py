@@ -15,7 +15,7 @@ links={
 def resources(file):
  return {d.attrib["name"]:d.findtext("value") for d in ET.parse(root/file).getroot().findall("data")}
 tr=resources("Strings.resx"); en=resources("Strings.en.resx")
-code=(root/"AboutWindow.xaml.cs").read_text()
+code=(root/"AboutWindow.xaml.cs").read_text(encoding="utf-8-sig")
 hyperlinks=xaml.findall(".//w:Hyperlink",ns)
 named={el.get(xname):el for el in xaml.iter() if el.get(xname)}
 for name,(url,title,description) in links.items():
@@ -43,5 +43,5 @@ assert scroll is not None and scroll.get("HorizontalScrollBarVisibility")=="Disa
 assert not any(b.get(xname)=="CloseButton" for b in scroll.iter())
 assert any(b.get(xname)=="CloseButton" for b in xaml.findall(".//w:Button",ns))
 assert any(b.get(xname)=="LicensesButton" for b in scroll.iter())
-assert "DynamicResource Accent2Brush" in (root/"AboutWindow.xaml").read_text()
+assert "DynamicResource Accent2Brush" in (root/"AboutWindow.xaml").read_text(encoding="utf-8-sig")
 print("PASS: exact four screenshot descriptions, order, Open page links, TR/EN, original article and contact links.")

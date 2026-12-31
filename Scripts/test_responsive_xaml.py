@@ -29,7 +29,7 @@ assert named["DeveloperSiteText"].get("TextAlignment")=="Right"
 assert named["DeveloperSiteLink"].get("NavigateUri")=="https://bunyaminkaya.com/"
 assert named["DeveloperSiteLink"].get("RequestNavigate")=="DeveloperSiteLink_RequestNavigate"
 assert named["DeveloperSiteLink"].find(w+"Run").get("Text")=="https://bunyaminkaya.com"
-logic=(root/"WindowsISODownloader/MainWindow.xaml.cs").read_text()
+logic=(root/"WindowsISODownloader/MainWindow.xaml.cs").read_text(encoding="utf-8-sig")
 assert "void DeveloperSiteLink_RequestNavigate(" in logic and 'ProcessStartInfo("https://bunyaminkaya.com/")' in logic
 assert "LogoLightLetters" not in logic and "PromotionText" not in logic and "VisitSiteButton" not in logic
 assert tree.getroot().get("Height")=="690" and "initialHeight: 690" in logic
@@ -54,6 +54,23 @@ assert len(popups) == 1 and popups[0].get(x + "Name") == "PART_Popup"
 assert popups[0].get("PopupAnimation") == "None"
 assert not any(e.get("ToolTip") for e in app.iter(w + "TextBlock"))
 assert any(e.get("TargetType") == "ToolTip" for e in app.iter(w + "Style"))
-manifest = (root / "WindowsISODownloader/app.manifest").read_text()
+manifest = (root / "WindowsISODownloader/app.manifest").read_text(encoding="utf-8-sig")
 assert "PerMonitorV2,PerMonitor" in manifest
+# Palette invalidation must occur while the real XAML is connected to its Window.
+smoke = (root / "Tests/ViewportWpfSmoke/Program.cs").read_text(encoding="utf-8-sig")
+helper = smoke.split("void ApplyPalette(", 1)[1].split("foreach (var theme in", 1)[0]
+assert helper.index("host.Content = root") < helper.index("applyTheme.Invoke") < helper.index("verifyConnected?.Invoke()") < helper.index("host.Content = null")
+assert "ContextIdle" in helper and "finally" in helper
+assert "SmokeApplication" not in smoke
+assert "Activator.CreateInstance(typeof(App), BindingFlags.Instance | BindingFlags.NonPublic" in smoke
+assert "app.GetType() != typeof(App)" in smoke and "app.Windows.Count != 0" in smoke
+app_logic = (root / "WindowsISODownloader/App.xaml.cs").read_text(encoding="utf-8-sig")
+assert "public App() : this(true) { }" in app_logic
+assert "internal App(bool initializeRuntime) => _initializeRuntime = initializeRuntime;" in app_logic
+startup = app_logic.split("protected override async void OnStartup", 1)[1]
+assert startup.index("if (!_initializeRuntime) return;") < startup.index("DispatcherUnhandledException +=")
+assert startup.index("if (!_initializeRuntime) return;") < startup.index("UpdateInstaller.RunWorkerAsync")
+assert "The actual application palette was not activated" in smoke
+assert 'windowBrush.Color == expectedBg' in smoke and 'footerBrush.Color == expectedBg' in smoke
+assert "statusBar.BorderThickness == new Thickness(0)" in smoke
 print("PASS: uniform viewport, paired header actions, pinned responsive developer footer, no page scrollbar, hash alignment and themed popup/tooltip, per-monitor DPI.")

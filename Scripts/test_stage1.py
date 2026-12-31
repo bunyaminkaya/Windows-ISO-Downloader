@@ -12,7 +12,7 @@ button = next(e for e in settings.iter() if e.get(x + "Name") == "ManagedDownloa
 assert button.get("Click") == "ManagedDownloadsButton_Click"
 assert not any(e.get(x + "Name") == "ManagedDownloadsButton" for e in main.iter())
 manager = ET.parse(src / "DownloadManagerWindow.xaml")
-logic = (src / "DownloadManagerWindow.xaml.cs").read_text()
+logic = (src / "DownloadManagerWindow.xaml.cs").read_text(encoding="utf-8-sig")
 for e in manager.iter():
     if e.get("Click"):
         assert f"void {e.get('Click')}(" in logic, e.get("Click")
@@ -23,11 +23,13 @@ assert "File.Move(partial, job.Target, false)" in logic
 assert "refreshUrl: selection.Resolve" in logic
 assert "bytesPerSecond: job.BytesPerSecond" in logic
 assert "StartupUri" not in ET.parse(src / "App.xaml").getroot().attrib
-assert "var window=new MainWindow();" in (src / "App.xaml.cs").read_text() and "window.Show();" in (src / "App.xaml.cs").read_text()
-assert "$a.SignerCertificate.Thumbprint -ne $b.SignerCertificate.Thumbprint" in (src / "UpdatePackage.cs").read_text()
+assert "var window=new MainWindow();" in (src / "App.xaml.cs").read_text(encoding="utf-8-sig") and "window.Show();" in (src / "App.xaml.cs").read_text(encoding="utf-8-sig")
+assert "$a.SignerCertificate.Thumbprint -ne $b.SignerCertificate.Thumbprint" in (src / "UpdatePackage.cs").read_text(encoding="utf-8-sig")
 for p in src.glob("*.cs"):
     assert not any(ord(c) < 32 and c not in "\r\n\t" for c in p.read_text(encoding="utf-8-sig")), p
 for p in list(src.glob("*.xaml")) + list(src.glob("*.csproj")) + list(src.glob("*.resx")):
     ET.parse(p)
-assert "Stage1Tests.RunAsync" in (root / "Tests/Program.cs").read_text()
+assert 'SelectedProduct() is ("Windows 11" or "Windows 10")' in (src / "MainWindow.xaml.cs").read_text(encoding="utf-8-sig")
+assert "TestQueue(manager, assembly, Ensure)" in (root / "Tests/ViewportWpfSmoke/Program.cs").read_text(encoding="utf-8-sig")
+assert "Stage1Tests.RunAsync" in (root / "Tests/Program.cs").read_text(encoding="utf-8-sig")
 print("PASS: manager handlers, queue constraints, history integration, CLI startup, updater trust gate, XML/control characters.")

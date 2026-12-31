@@ -43,10 +43,10 @@ else:
 for key in ("UpdateDownloading","UpdateInstalling","UpdateCancelled","UpdateSignatureRequired","UpdateSignatureInvalid","UpdateInstallPath"):
     for lang in ("Strings.resx","Strings.en.resx"):
         assert any(n.get("name")==key and (n.findtext("value") or "").strip() for n in ET.parse(src/lang).iter("data"))
-signer=(root/"YAYIN-PAKETINI-IMZALA.ps1").read_text()
-bootstrap=(root/"YAYIN-ANAHTARI-OLUSTUR.ps1").read_text()
+signer=(root/"YAYIN-PAKETINI-IMZALA.ps1").read_text(encoding="utf-8-sig")
+bootstrap=(root/"YAYIN-ANAHTARI-OLUSTUR.ps1").read_text(encoding="utf-8-sig")
 assert "UseNonExportableKey" in bootstrap and "ExportParameters($false)" in bootstrap and "ExportParameters($true)" not in bootstrap
 assert "UseExistingKey" in signer and "SignData" in signer and "WID-UPDATE-V1" in signer and ".sig" in signer
 assert "YAYIN-ANAHTARI" not in update # no key generation on end-user machines during update
-assert "UpdateInstallerTests.Run()" in (root/"Tests/Program.cs").read_text()
+assert "UpdateInstallerTests.Run()" in (root/"Tests/Program.cs").read_text(encoding="utf-8-sig")
 print("PASS: trust anchor, download validation, worker handoff, bounded file transaction, backup/rollback, startup proof, cancellation and two-language messages.")

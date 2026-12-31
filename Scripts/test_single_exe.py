@@ -4,7 +4,7 @@ root=Path(__file__).resolve().parents[1]
 src=root/'WindowsISODownloader'
 def read(name):return (src/name).read_text(encoding='utf-8-sig')
 p=ET.parse(src/'WindowsISODownloader.csproj')
-assert p.findtext('./PropertyGroup/Version')=='3.6.16'
+assert p.findtext('./PropertyGroup/Version')=='3.6.17'
 embedded={el.get('LogicalName') for el in p.findall('./ItemGroup/EmbeddedResource')}
 assert {'WindowsISODownloader.Fido.ps1','WindowsISODownloader.FIDO-LICENSE.txt','WindowsISODownloader.INTER-OFL.txt','WindowsISODownloader.UpdateTrust.json'}<=embedded
 for f in ('MainWindow.xaml.cs','MainWindow.Cli.cs','UpdateInstaller.cs'):

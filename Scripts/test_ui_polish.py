@@ -53,23 +53,33 @@ for file in root.glob("*.xaml"):
     for el in xml.iter(w+"Style"):
         if el.get("TargetType")=="Button" and el.get(x+"Key") not in (None,"HashCompareStyle"):
             assert "Height" not in setters(el), (file.name,el.get(x+"Key"))
-assert "new Button" in (root/"MainWindow.OfficeOptions.cs").read_text()
+assert "new Button" in (root/"MainWindow.OfficeOptions.cs").read_text(encoding="utf-8-sig")
 tools=ET.parse(root/"SystemToolsWindow.xaml").getroot()
 named={el.get(x+"Name"):el for el in tools.iter() if el.get(x+"Name")}
 assert "CompatibilityOutput" not in named
 assert named["HardwareRows"].tag==w+"ItemsControl"
-for name in ("HardwareNameHeader","HardwareValueHeader","HardwareMinimumHeader","HardwareStatusHeader","CompatibilitySummary"):
+for name in ("HardwareNameHeader","HardwareValueHeader","Windows10Header","Windows11Header","WindowsServerHeader","CompatibilitySummary"):
     assert name in named,name
 headers=named["HardwareNameHeader"]
 rows=named["HardwareRows"]
-assert {e.get("Text") for e in rows.iter(w+"TextBlock")} >= {"{Binding Name}","{Binding Current}","{Binding Minimum}"}
-assert any(el.get("AutomationProperties.Name")=="{Binding StatusText}" for el in rows.iter(w+"Border"))
+assert {e.get("Text") for e in rows.iter(w+"TextBlock")} >= {"{Binding Name}","{Binding Current}"}
+assert {e.get("Content") for e in rows.iter(w+"ContentControl")} == {"{Binding Windows10}","{Binding Windows11}","{Binding WindowsServer}"}
+cell = next(e for e in tools.iter(w+"DataTemplate") if e.get(x+"Key")=="HardwareResultCell")
+assert any(el.get("Text")=="{Binding Minimum}" for el in cell.iter(w+"TextBlock"))
+assert any(el.get("AutomationProperties.Name")=="{Binding StatusText}" for el in cell.iter(w+"Border"))
+assert named["HardwareScroll"].get("HorizontalScrollBarVisibility")=="Auto"
+assert named["HardwareScroll"].get("VerticalScrollBarVisibility")=="Auto"
+assert named["CompatibilityResults"].get("MinWidth")=="850"
+headers_grid=next(e for e in tools.iter(w+"Grid") if any(c.get(x+"Name")=="Windows10Header" for c in e))
+row_grid=next(e for e in rows.iter(w+"Grid") if any(c.get("Content")=="{Binding Windows10}" for c in e))
+def widths(grid): return [c.get("Width") for c in grid.find(w+"Grid.ColumnDefinitions")]
+assert len(widths(headers_grid))==5 and widths(headers_grid)==widths(row_grid)
 styles2={e.get(x+"Key"):e for e in tools.iter(w+"Style") if e.get(x+"Key")}
 assert any(e.get("Value")=="{DynamicResource CheckFailBrush}" for e in styles2["HardwareMinimum"].iter(w+"Setter"))
-assert {e.get("Value") for e in styles2["HardwareIconPath"].iter(w+"DataTrigger")}=={"Pass","Fail"}
+assert {e.get("Value") for e in styles2["HardwareIconPath"].iter(w+"DataTrigger")}=={"Pass","Fail","NotApplicable"}
 assert any(e.get("Value")=="{DynamicResource CheckReviewBrush}" for e in styles2["HardwareIconPath"].iter(w+"Setter"))
 # Minimum and status palettes must remain legible in both themes.
-theme=(root/"App.xaml.cs").read_text()
+theme=(root/"App.xaml.cs").read_text(encoding="utf-8-sig")
 pairs={k:(d,l) for k,d,l in re.findall(r'Set\("([^"]+)", dark \? "(#[0-9A-Fa-f]{6})" : "(#[0-9A-Fa-f]{6})"\)',theme)}
 def lum(s):
     v=[int(s[i:i+2],16)/255 for i in (1,3,5)]
