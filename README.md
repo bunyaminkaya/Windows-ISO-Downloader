@@ -74,7 +74,7 @@ dotnet publish WindowsISODownloader/WindowsISODownloader.csproj -c Release -r wi
 
 ARM64 için `win-arm64` kullanın. EXE'nin komut satırı seçeneklerini görmek için CMD'de `start /wait "" "Windows ISO Downloader.exe" --help` komutunu çalıştırın.
 
-Windows x64 ve ARM64 derlemeleri, x64 çalışma zamanı, ZIP içeriği, SHA-256, RSA-3072 ve geri alma regresyon kontrolleri başarılıdır. Dört ZIP'in RSA-3072 imzaları ve SHA-256 değerleri doğrulanmıştır. Windows 10 x64/x86 ve Windows 11 x64/ARM64 için canlı Microsoft bağlantı çözümleme testleri ile mevcut bir Windows ISO'sunun salt okunur analizi başarılıdır. 3.6.16 → 3.6.17 canlı otomatik güncelleme, tam ISO aktarımı ve fiziksel ARM64 cihaz testi ayrıca yapılmalıdır.
+Windows x64 ve ARM64 derlemeleri, x64 çalışma zamanı, ZIP içeriği, SHA-256, RSA-3072 ve geri alma regresyon kontrolleri başarılıdır. Dört ZIP'in RSA-3072 imzaları ve SHA-256 değerleri doğrulanmıştır. Windows 10 x64/x86 ve Windows 11 x64/ARM64 için canlı Microsoft bağlantı çözümleme testleri ile mevcut bir Windows ISO'sunun salt okunur analizi başarılıdır. **3.6.16 → 3.6.17 canlı otomatik güncelleme saha testi kullanıcı tarafından başarıyla doğrulandı.** Tam ISO aktarımı ve fiziksel ARM64 cihaz testi ayrıca yapılmalıdır.
 
 ## Geliştirici ve diğer ücretsiz araçlar
 
