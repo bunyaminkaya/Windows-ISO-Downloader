@@ -1,0 +1,39 @@
+=== test_about_links.py ===
+PASS: exact four screenshot descriptions, order, Open page links, TR/EN, original article and contact links.
+=== test_auto_update.py ===
+PASS: trust anchor, download validation, worker handoff, bounded file transaction, backup/rollback, startup proof, cancellation and two-language messages.
+=== test_download_workflow.py ===
+PASS: main/manager shared ISO queue, visible shortcut, same pause/resume button, pinned job and safe destination/result contracts.
+PASS: provider denial detected before normal retry; serialized link requests; explicit official-page action; sequential diagnostic stops after denial.
+=== test_installer_sources.py ===
+PASS: installer manifest and 61 required/selected files present; simulated staging with Turkish characters/spaces; original DPI manifest retained.
+=== test_link_health.py ===
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.006s
+
+OK
+=== test_responsive_xaml.py ===
+PASS: uniform viewport, paired header actions, pinned responsive developer footer, no page scrollbar, hash alignment and themed popup/tooltip, per-monitor DPI.
+=== test_settings_scope.py ===
+PASS: settings-only menus, preserved file language and navigation, update state independent of settings window, cancelled features absent from installer and sources.
+=== test_single_exe.py ===
+PASS embedded resources, path-safe cache, license UI, single-file update and migration contracts
+=== test_stage1.py ===
+PASS: manager handlers, queue constraints, history integration, CLI startup, updater trust gate, XML/control characters.
+=== test_technical_tools.py ===
+PASS: new tools XAML/event bindings, WIM read-only metadata, validated parallel range integration.
+=== test_theme_fonts.py ===
+dark MutedBrush/Panel2Brush: 7.55:1
+dark TextBrush/SelectedBrush: 9.69:1
+dark TextBrush/HoverBrush: 7.63:1
+dark MutedBrush/PanelBrush: 8.49:1
+dark CheckPassBrush/BgBrush: 10.21:1
+light MutedBrush/Panel2Brush: 5.93:1
+light TextBrush/SelectedBrush: 12.85:1
+light TextBrush/HoverBrush: 13.77:1
+light MutedBrush/PanelBrush: 5.93:1
+light CheckPassBrush/BgBrush: 5.30:1
+PASS: embedded Inter, shared vector chevron, compact speed menu, themed tabs and queue/history item styles, settings colors.
+=== test_ui_polish.py ===
+PASS: 34 XAML buttons, shared sizing and tab wrapping, structured requirements and contrast in both palettes.

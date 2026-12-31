@@ -1,15 +1,15 @@
 # Windows ISO Downloader — güncel 3 aşamalı geliştirme planı
 
-31 Aralık 2026 · v3.6.17 yayın hazırlığı (önceki kararlı yayın 3.6.16)
+31 Aralık 2026 · v3.6.18 yayın hazırlığı
 
 ## 1. Aşama — 10 teknik ve işlevsel geliştirme
 
 | Geliştirme | Öncelik | Durum |
 |---|---|---|
-| İmzalı otomatik güncelleme | Çok yüksek | Tamamlandı: kullanıcı 3.6.15 → 3.6.16 otomatik geçişini doğruladı |
+| İmzalı otomatik güncelleme | Çok yüksek | Tamamlandı: kullanıcı 3.6.15 → 3.6.16 ve 3.6.16 → 3.6.17 otomatik geçişlerini doğruladı |
 | Tek EXE paket yapısı | Yüksek | Tamamlandı; anahtar ve gömülü kaynaklar korunuyor |
 | Dinamik sürüm kataloğu | Çok yüksek | Tamamlandı; 4 canlı Microsoft ISO bağlantısı başarılı |
-| İndirme yöneticisi | Çok yüksek | WPF ve kuyruk regresyonları başarılı; tam ISO aktarımı saha testi |
+| İndirme yöneticisi | Çok yüksek | 3.6.18 – ortak sıra, ikinci indirme ve duraklat/devam testleri başarılı; kullanıcı eşzamanlı aktarımda sorun olmadığını bildirdi |
 | İndirme geçmişi | Yüksek | Kalıcılık ve güvenli temizleme regresyonları başarılı |
 | ISO analiz aracı | Yüksek | Gerçek ISO salt okunur analiz başarılı (6 edisyon) |
 | Akıllı bağlantı yenileme | Yüksek | Regresyon başarılı; gerçek süre dolan bağlantı saha testi |
@@ -17,7 +17,7 @@
 | Hız sınırlama | Orta | Hız sınırı regresyonu başarılı; gerçek aktarım saha testi |
 | Windows uyumluluk kontrolü | Yüksek | Windows 10 / 11 / Server 2025 matrisi; .NET, WPF ve gerçek donanım sorgusu başarılı |
 
-Teknik geliştirme ve Windows çalışma zamanı doğrulamaları başarılı. Yayın öncesi x64/ARM64 final derlemeleri, güvenli paket imzaları ve canlı sürüm geçişi; gerçek ISO aktarımı ile fiziksel ARM64 cihaz doğrulaması ayrı izlenir.
+3.6.17 çalışma zamanı ve güncelleme doğrulamaları gerçekleşti. 3.6.18 kaynak ve Windows çalışma zamanı testleri başarılı. Paketleme, imzalama ve 3.6.18 otomatik güncelleme saha testi yayın adımlarıdır. Fiziksel ARM64 cihaz testi yapılamadı.
 
 İptal edilen kapsam: ISO arşiv yöneticisi ve önyüklenebilir USB hazırlama. Bu iki ürün içi araç uygulamadan ve aktif yapılacaklar listesinden çıkarılmıştır.
 

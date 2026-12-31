@@ -1,17 +1,26 @@
-# Windows ISO Downloader 3.6.17 Final
+# Windows ISO Downloader 3.6.18 — İndirme akışı güncellemesi
 
-Bünyamin Kaya tarafından geliştirilen bağımsız Windows indirme aracı. Microsoft ürünü değildir. Bu kaynak, 3.6.16 genel yayınının ardından hazırlanan 3.6.17 sürümüdür.
+Bünyamin Kaya tarafından geliştirilen bağımsız Windows indirme aracı. Microsoft ürünü değildir. 3.6.18 sürümü ortak indirme sırası, duraklatma/devam ve bağlantı hata yönetimini iyileştirir.
 
 Windows ISO ve desteklenen Microsoft kurulum dosyaları için ürün, sürüm, mimari ve dil seçimi sunar. x64 ve ARM64 uygulama paketleri bulunur.
 
 - [Son sürüm ve paketler](https://github.com/bunyaminkaya/Windows-ISO-Downloader/releases/latest)
 - [Tanıtım ve kullanım](https://bunyaminkaya.github.io/Windows-ISO-Downloader/)
 - [Resmî indirme sayfası](https://bunyaminkaya.com/windows-iso-downloader/)
-- [Sürüm notları](SURUM-3.6.17.md)
+- [Sürüm notları](SURUM-3.6.18.md)
 - [Komut satırı kılavuzu](CLI-KILAVUZ.md)
-- [Doğrulama raporu](DOGRULAMA-RAPORU-3.6.17.md)
+- [Doğrulama raporu](DOGRULAMA-RAPORU-3.6.18.md)
 
-## 3.6.17 teknik geliştirmeleri
+## 3.6.18 — İndirme iş akışı
+- Windows 10/11 ISO indirmeleri ve İndirme yöneticisi aynı sırayı kullanır.
+- Ana ekrandaki Duraklat düğmesi, duraklatma bittiğinde Devam et olur; aynı hedef dosya ve seçimle sürdürür.
+- Yeni ISO indir ile yeni seçim eklenebilir. En fazla iki iş eşzamanlı yürür; diğerleri bekler.
+- İndirmeler düğmesi sırayı ve geçmişi doğrudan açar.
+- Diğer ürünler önceki tekli indirme yolunu korur ve düğme İptal olarak etiketlenir.
+- Microsoft bağlantı reddi (Sentinel) ayrı gösterilir, otomatik tekrar yapılmaz, bağlantı çözümlemeleri sırayla yürütülür; kullanıcı resmi indirme sayfasını açabilir.
+- 12 Python kaynak/yapı testi ve kullanıcının son Windows teknik testleri başarılı. Kullanıcı eşzamanlı indirmede sorun olmadığını bildirdi. Fiziksel ARM64 testi yapılamadı.
+
+## 3.6.17 teknik geliştirmeleri (önceki yayın)
 
 - Windows 10, Windows 11 ve Windows Server 2025 donanım ön kontrol matrisi.
 - Windows 10 mimari geçişinde dinamik katalog yenilemesi ve önbellek süre sınırı düzeltildi.
@@ -38,4 +47,4 @@ Kaynak derleme: `dotnet publish WindowsISODownloader/WindowsISODownloader.csproj
 
 ## Doğrulama
 
-31 Aralık 2026: Windows .NET 8 Release derlemesi 0 uyarı/0 hata; 11 kaynak testi, 61 kaynak hazırlama kontrolü, 1190 boyut/DPI kontrolü, 240 gerçek WPF öğe kontrolü, kuyruk ve tema regresyonları başarılı. Kullanıcı Windows üzerinde gerçek donanım sorgusunu, dört canlı Microsoft ISO bağlantısını ve salt okunur install.wim analizini (6 edisyon) doğruladı. Gerçek ISO aktarımı, fiziksel ARM64 cihaz testi ve 3.6.16 → 3.6.17 saha güncellemesi ayrı doğrulamalardır.
+31 Aralık 2026: Windows .NET 8 Release derlemesi 0 uyarı/0 hata; 11 kaynak testi, 61 kaynak hazırlama kontrolü, 1190 boyut/DPI kontrolü, 240 gerçek WPF öğe kontrolü, kuyruk ve tema regresyonları başarılı. Kullanıcı Windows üzerinde gerçek donanım sorgusunu, dört canlı Microsoft ISO bağlantısını ve salt okunur install.wim analizini (6 edisyon) doğruladı. Kullanıcı 3.6.16 → 3.6.17 otomatik güncellemesini doğruladı. Gerçek ISO aktarımı ve fiziksel ARM64 cihaz testi ayrı doğrulamalardır. Bu bölüm önceki sürüme aittir.

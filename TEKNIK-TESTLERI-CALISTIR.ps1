@@ -2,7 +2,7 @@
 param([string]$IsoPath, [switch]$VerifyMicrosoftLinks)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$log = Join-Path $root 'WID-3.6.17-TEST-SONUCU.log'
+$log = Join-Path $root 'WID-3.6.18-TEST-SONUCU.log'
 $dll = Join-Path $root 'Tests\CatalogTests.csproj'
 $wpf = Join-Path $root 'Tests\ViewportWpfSmoke\ViewportWpfSmoke.csproj'
 $project = Join-Path $root 'WindowsISODownloader\WindowsISODownloader.csproj'
@@ -25,7 +25,7 @@ try {
     if (-not (& $dotnetPath --list-sdks | Where-Object { $_ -match '^8\.' })) {
         throw '.NET 8 SDK is required. Install Microsoft .NET 8 SDK separately, then rerun this test.'
     }
-    Write-Host 'Windows ISO Downloader v3.6.17 - Stage 1 technical tests.'
+    Write-Host 'Windows ISO Downloader v3.6.18 - Stage 1 technical tests.'
     Write-Host 'No update, installation, real ISO download or GitHub publication is performed.'
     $python = Get-Command python.exe -ErrorAction SilentlyContinue
     if ($python -and $python.Source -notlike "*\WindowsApps\*") {
