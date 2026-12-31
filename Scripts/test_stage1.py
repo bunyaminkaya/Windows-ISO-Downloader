@@ -30,6 +30,6 @@ for p in src.glob("*.cs"):
 for p in list(src.glob("*.xaml")) + list(src.glob("*.csproj")) + list(src.glob("*.resx")):
     ET.parse(p)
 assert 'SelectedProduct() is ("Windows 11" or "Windows 10")' in (src / "MainWindow.xaml.cs").read_text(encoding="utf-8-sig")
-assert "TestQueue(manager, assembly, Ensure)" in (root / "Tests/ViewportWpfSmoke/Program.cs").read_text(encoding="utf-8-sig")
+assert "TestQueue(window, manager, assembly, Ensure)" in (root / "Tests/ViewportWpfSmoke/Program.cs").read_text(encoding="utf-8-sig")
 assert "Stage1Tests.RunAsync" in (root / "Tests/Program.cs").read_text(encoding="utf-8-sig")
 print("PASS: manager handlers, queue constraints, history integration, CLI startup, updater trust gate, XML/control characters.")
