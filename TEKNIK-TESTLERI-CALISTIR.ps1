@@ -1,5 +1,5 @@
 # Run local tests only. No publication, signature creation, program replacement or ISO download.
-param([string]$IsoPath, [switch]$VerifyMicrosoftLinks)
+param([string]$IsoPath, [switch]$VerifyMicrosoftLinks, [switch]$VerifyUpdateLinks)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $log = Join-Path $root 'WID-3.6.18-TEST-SONUCU.log'
@@ -36,6 +36,9 @@ try {
     Invoke-Checked 'Installer source staging / manifest' { & (Join-Path $root 'Tests\InstallerSourceRegression.ps1') }
     Invoke-Checked 'WPF application build' { & $dotnetPath build $project -c Release }
     Invoke-Checked 'Catalog, transfer, history, package and compatibility regressions' { & $dotnetPath run --project $dll -c Release }
+    if ($VerifyUpdateLinks) {
+        Invoke-Checked 'Live GitHub update discovery and publisher signature (no installation)' { & $dotnetPath run --project $dll -c Release -- --live-update-check }
+    } else { Write-Host 'SKIP: Live GitHub update links. Use -VerifyUpdateLinks to opt in.' -ForegroundColor Yellow }
     Invoke-Checked 'Native WPF layout / queue state regression' { & $dotnetPath run --project $wpf -c Release }
     Invoke-Checked 'Native hardware collection' { & $dotnetPath run --project $dll -c Release -- --native-hardware }
     if ($IsoPath) {
